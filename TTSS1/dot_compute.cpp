@@ -38,6 +38,9 @@ bool generate_binary_data(const std::string& filepath, uint64_t N) {
 }
 
 double dot_sequential(const std::vector<double>& A, const std::vector<double>& B) {
+    if (A.size() != B.size())
+        throw std::invalid_argument("Hai vector phai co cung so phan tu.");
+    
     double sum = 0.0;
     const size_t N = A.size();
     for (size_t i = 0; i < N; ++i) {
@@ -48,35 +51,20 @@ double dot_sequential(const std::vector<double>& A, const std::vector<double>& B
 
 double dot_openmp(const std::vector<double>& A, const std::vector<double>& B)
 {
-
     if (A.size() != B.size())
         throw std::invalid_argument("Hai vector phai co cung so phan tu.");
 
     const int64_t N = static_cast<int64_t>(A.size());
-
     if (N == 0) return 0.0;
 
     double sum = 0.0;
-
-    // So luong luong khong vuot qua so phan tu
-    const int requested_threads = (std::max)(1, omp_get_max_threads());
-
-    const int actual_threads = static_cast<int>((std::min<int64_t>)(N, requested_threads));
-
-    // Vector nho: tinh tuan tu
-    if (N < 64 || actual_threads <= 1)
-    {
-        for (int64_t i = 0; i < N; ++i)
-            sum += A[i] * B[i];
-        return sum;
-    }
-
-    // Vector lon: tinh song song
-    #pragma omp parallel for reduction(+:sum) schedule(static) num_threads(actual_threads)
-
+    
+    //Thiet lap so luong luong
+    // Co the thay doi hoac de mac dinh theo CPU
+    omp_set_num_threads (4);
+    #pragma omp parallel for reduction(+:sum) schedule(static)
     for (int64_t i = 0; i < N; ++i)
         sum += A[i] * B[i];
-        
     return sum;
 }
 
