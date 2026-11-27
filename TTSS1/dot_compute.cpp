@@ -90,16 +90,22 @@ double dot_openmp(const std::vector<double>& A, const std::vector<double>& B) {
 
 void print_benchmark_result(const Config& cfg, uint64_t N, double result, bool is_match,
     double t_init, double t_io, double t_comp_seq, double t_comp_omp) {
+    const bool is_compare = (cfg.mode == "compare");
     double t_comp = (cfg.mode == "seq") ? t_comp_seq : t_comp_omp;
     double t_tot = t_init + t_io + t_comp;
-    Metrics m = (cfg.mode == "seq") ? Metrics{ 1.0, 100.0 } : calc_metrics(t_comp_seq, t_comp_omp, cfg.threads);
+    Metrics m = is_compare ? calc_metrics(t_comp_seq, t_comp_omp, cfg.threads) : Metrics{ 1.0, 100.0 };
 
     if (cfg.csv_output) {
         std::cout << cfg.mode << "," << cfg.threads << "," << N << ","
             << std::fixed << std::setprecision(6)
-            << t_init << "," << t_io << "," << t_comp << "," << t_tot << ","
-            << std::setprecision(4) << m.speedup << "," << m.efficiency << ","
-            << std::setprecision(10) << result << "\n";
+            << t_init << "," << t_io << "," << t_comp << "," << t_tot << ",";
+        if (is_compare) {
+            std::cout << std::setprecision(4) << m.speedup << "," << m.efficiency << ",";
+        }
+        else {
+            std::cout << "N/A,N/A,";
+        }
+        std::cout << std::setprecision(10) << result << "\n";
     }
     else {
         std::cout << "\n=== KẾT QUẢ BÀI 1: TÍCH VÔ HƯỚNG ===\n"
@@ -112,7 +118,7 @@ void print_benchmark_result(const Config& cfg, uint64_t N, double result, bool i
             << "T_compute (s): " << t_comp << "\n"
             << "T_total (s)  : " << t_tot << "\n";
 
-        if (cfg.mode == "omp") {
+        if (is_compare) {
             std::cout << "------------------------------------\n"
                 << "T_seq_ref (s): " << t_comp_seq << "\n"
                 << std::setprecision(4)
@@ -126,7 +132,7 @@ void print_benchmark_result(const Config& cfg, uint64_t N, double result, bool i
 bool run_benchmark(Config cfg) {
     // ==================== GIAI ĐOẠN 1: T_init ====================
     auto t0_init = Clock::now();
-    if (cfg.mode == "omp") {
+    if (cfg.mode == "omp" || cfg.mode == "compare") {
         omp_set_dynamic(0);
         omp_set_num_threads(cfg.threads);
     }
@@ -189,14 +195,19 @@ bool run_benchmark(Config cfg) {
         auto t1 = Clock::now();
         t_comp_seq = std::chrono::duration<double>(t1 - t0).count();
     }
+    else if (cfg.mode == "omp") {
+        auto t0 = Clock::now();
+        result = dot_openmp(A, B);
+        auto t1 = Clock::now();
+        t_comp_omp = std::chrono::duration<double>(t1 - t0).count();
+    }
     else {
-        // Chạy tuần tự làm mốc chuẩn T_seq
+        // Chế độ compare: chạy cả tuần tự và OpenMP để đối chiếu kết quả và tính Speedup/Efficiency
         auto t0_s = Clock::now();
         double res_seq = dot_sequential(A, B);
         auto t1_s = Clock::now();
         t_comp_seq = std::chrono::duration<double>(t1_s - t0_s).count();
 
-        // Chạy song song OpenMP để lấy T_omp
         auto t0_o = Clock::now();
         result = dot_openmp(A, B);
         auto t1_o = Clock::now();
