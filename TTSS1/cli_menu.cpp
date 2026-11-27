@@ -46,7 +46,7 @@ namespace {
 void print_usage(const char* prog) {
     std::cerr << "Cách dùng:\n"
         << "  1. Sinh dữ liệu mẫu: " << prog << " --gen <N> --output <file.bin>\n"
-        << "  2. Chạy thử nghiệm:  " << prog << " --mode <seq|omp> --threads <P> --input <file.bin> [--csv]\n"
+        << "  2. Chạy thử nghiệm:  " << prog << " --mode <seq|omp|compare> --threads <P> --input <file.bin> [--csv]\n"
         << "  3. Chế độ tương tác: Chạy trực tiếp không kèm tham số\n";
 }
 
@@ -56,8 +56,8 @@ Config parse_args(int argc, char* argv[]) {
         std::string arg = argv[i];
         if (arg == "--mode" && i + 1 < argc) {
             cfg.mode = argv[++i];
-            if (cfg.mode != "seq" && cfg.mode != "omp") {
-                std::cerr << "Lỗi: --mode chỉ chấp nhận 'seq' hoặc 'omp'!\n";
+            if (cfg.mode != "seq" && cfg.mode != "omp" && cfg.mode != "compare") {
+                std::cerr << "Lỗi: --mode chỉ chấp nhận 'seq', 'omp' hoặc 'compare'!\n";
                 std::exit(1);
             }
         }
@@ -96,7 +96,7 @@ void run_interactive_menu() {
             << "   MENU CHƯƠNG TRÌNH TÍCH VÔ HƯỚNG\n"
             << "==========================================\n"
             << "  1. Sinh dữ liệu mẫu (.bin)\n"
-            << "  2. Chạy thử nghiệm (Sequential / OpenMP)\n"
+            << "  2. Chạy thử nghiệm (Sequential / OpenMP / Compare)\n"
             << "  0. Thoát\n"
             << "------------------------------------------\n"
             << "Nhập lựa chọn (0-2): ";
@@ -145,11 +145,11 @@ void run_interactive_menu() {
             Config cfg;
             int mode_choice = 0;
 
-            std::cout << "Chọn chế độ chạy (1: seq - Tuần tự | 2: omp - Đa luồng): ";
-            if (!(std::cin >> mode_choice) || (mode_choice != 1 && mode_choice != 2)) {
+            std::cout << "Chọn chế độ chạy (1: seq - Tuần tự | 2: omp - Đa luồng | 3: compare - So sánh & tính Speedup): ";
+            if (!(std::cin >> mode_choice) || (mode_choice < 1 || mode_choice > 3)) {
                 if (std::cin.eof()) break;
                 clear_bad_input();
-                std::cout << "Lỗi: Vui lòng chọn 1 hoặc 2!\n";
+                std::cout << "Lỗi: Vui lòng chọn 1, 2 hoặc 3!\n";
                 continue;
             }
 
@@ -158,7 +158,7 @@ void run_interactive_menu() {
                 cfg.threads = 1;
             }
             else {
-                cfg.mode = "omp";
+                cfg.mode = (mode_choice == 2) ? "omp" : "compare";
                 std::string t_str;
                 std::cout << "Nhập số lượng threads OpenMP (vd: 4): ";
                 if (!(std::cin >> t_str)) {
