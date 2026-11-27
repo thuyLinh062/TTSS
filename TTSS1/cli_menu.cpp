@@ -27,6 +27,24 @@ namespace {
         }
     }
 
+    // Hàm kiểm tra chuỗi số nguyên không âm (cho phép seed = 0)
+    bool parse_non_negative_uint64(const std::string& s, uint64_t& out) {
+        if (s.empty() || s[0] == '-' || s[0] == '+') return false;
+        for (unsigned char c : s) {
+            if (!std::isdigit(c)) return false;
+        }
+        try {
+            size_t pos = 0;
+            uint64_t val = std::stoull(s, &pos);
+            if (pos != s.size()) return false;
+            out = val;
+            return true;
+        }
+        catch (...) {
+            return false;
+        }
+    }
+
     bool parse_positive_int(const std::string& s, int& out) {
         uint64_t val = 0;
         if (!parse_positive_uint64(s, val) || val > static_cast<uint64_t>((std::numeric_limits<int>::max)())) {
@@ -45,7 +63,7 @@ namespace {
 
 void print_usage(const char* prog) {
     std::cerr << "Cách dùng:\n"
-        << "  1. Sinh dữ liệu mẫu: " << prog << " --gen <N> --output <file.bin>\n"
+        << "  1. Sinh dữ liệu mẫu: " << prog << " --gen <N> --output <file.bin> [--seed <S>]\n"
         << "  2. Chạy thử nghiệm:  " << prog << " --mode <seq|omp|compare> --threads <P> --input <file.bin> [--csv]\n"
         << "  3. Chế độ tương tác: Chạy trực tiếp không kèm tham số\n";
 }
@@ -76,6 +94,12 @@ Config parse_args(int argc, char* argv[]) {
         else if (arg == "--gen" && i + 1 < argc) {
             if (!parse_positive_uint64(argv[++i], cfg.gen_size)) {
                 std::cerr << "Lỗi: --gen phải là số nguyên dương N > 0!\n";
+                std::exit(1);
+            }
+        }
+        else if (arg == "--seed" && i + 1 < argc) {
+            if (!parse_non_negative_uint64(argv[++i], cfg.seed)) {
+                std::cerr << "Lỗi: --seed phải là số nguyên không âm >= 0!\n";
                 std::exit(1);
             }
         }

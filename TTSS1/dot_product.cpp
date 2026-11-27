@@ -22,7 +22,7 @@ int main(int argc, char* argv[]) {
             print_usage(argv[0]);
             return 1;
         }
-        return generate_binary_data(cfg.gen_file, cfg.gen_size) ? 0 : 1;
+        return generate_binary_data(cfg.gen_file, cfg.gen_size, cfg.seed) ? 0 : 1;
     }
 
     if (cfg.input_file.empty() || (cfg.mode != "seq" && cfg.mode != "omp")) {

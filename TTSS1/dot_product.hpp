@@ -10,6 +10,7 @@ struct Config {
     std::string input_file = "";   // Đường dẫn file nhị phân đầu vào
     std::string gen_file = "";     // Đường dẫn xuất file nếu chạy chế độ sinh dữ liệu
     uint64_t gen_size = 0;         // Kích thước N cần sinh
+    uint64_t seed = 42;             // Hạt giống ngẫu nhiên (0 = tự động theo thời gian)
     bool csv_output = false;       // Xuất định dạng 1 dòng CSV cho script benchmark
 };
 
@@ -19,7 +20,7 @@ Config parse_args(int argc, char* argv[]);
 void run_interactive_menu();
 
 // Tính toán & xử lý dữ liệu (dot_compute.cpp)
-bool generate_binary_data(const std::string& filepath, uint64_t N);
+bool generate_binary_data(const std::string& filepath, uint64_t N, uint64_t seed = 42);
 double dot_sequential(const std::vector<double>& A, const std::vector<double>& B);
 double dot_openmp(const std::vector<double>& A, const std::vector<double>& B);
 bool run_benchmark(Config cfg);

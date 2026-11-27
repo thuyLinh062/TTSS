@@ -26,7 +26,7 @@ Metrics calc_metrics(double t_seq, double t_omp, int threads) {
     return m;
 }
 
-bool generate_binary_data(const std::string& filepath, uint64_t N) {
+bool generate_binary_data(const std::string& filepath, uint64_t N, uint64_t seed) {
     if (N == 0) {
         std::cerr << "Lỗi: Số lượng phần tử N phải lớn hơn 0!\n";
         return false;
@@ -39,8 +39,7 @@ bool generate_binary_data(const std::string& filepath, uint64_t N) {
     }
     out.write(reinterpret_cast<const char*>(&N), sizeof(uint64_t));
 
-    std::random_device rd;
-    std::mt19937_64 rng(rd() ^ static_cast<uint64_t>(Clock::now().time_since_epoch().count()));
+    std::mt19937_64 rng(seed);
     std::uniform_real_distribution<double> dist(-1.0, 1.0);
 
     const size_t CHUNK = 1 << 20; // Ghi theo khối 1M phần tử để tiết kiệm RAM
@@ -96,16 +95,11 @@ void print_benchmark_result(const Config& cfg, uint64_t N, double result, bool i
     Metrics m = is_compare ? calc_metrics(t_comp_seq, t_comp_omp, cfg.threads) : Metrics{ 1.0, 100.0 };
 
     if (cfg.csv_output) {
+        // Đúng 8 cột theo chuẩn test: mode,threads,N,t_init,t_io,t_comp,t_total,result
         std::cout << cfg.mode << "," << cfg.threads << "," << N << ","
             << std::fixed << std::setprecision(6)
-            << t_init << "," << t_io << "," << t_comp << "," << t_tot << ",";
-        if (is_compare) {
-            std::cout << std::setprecision(4) << m.speedup << "," << m.efficiency << ",";
-        }
-        else {
-            std::cout << "N/A,N/A,";
-        }
-        std::cout << std::setprecision(10) << result << "\n";
+            << t_init << "," << t_io << "," << t_comp << "," << t_tot << ","
+            << std::setprecision(10) << result << "\n";
     }
     else {
         std::cout << "\n=== KẾT QUẢ BÀI 1: TÍCH VÔ HƯỚNG ===\n"
