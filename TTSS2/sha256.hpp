@@ -1,7 +1,6 @@
-// File: include/sha256.hpp
 // Nguon tham khao: Dac ta chuan NIST FIPS 180-4 (Secure Hash Standard - SHA-256, Public Domain)
 #pragma once
-
+ 
 #include <array>
 #include <cstdint>
 #include <cstring>
