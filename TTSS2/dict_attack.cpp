@@ -19,6 +19,6 @@ int main(int argc, char* argv[]) {
         print_usage(argv[0]);
         return 1;
     }
-
+ 
     return run_benchmark(cfg) ? 0 : 1;
 }
