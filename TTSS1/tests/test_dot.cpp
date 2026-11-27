@@ -12,6 +12,9 @@
 #include <string>
 #include <vector>
 
+// ---------------------------------------------------------------
+// Tien ich
+// ---------------------------------------------------------------
 static int g_failed_checks = 0;
 
 #define CHECK(cond)                                                         \
@@ -118,7 +121,7 @@ static bool t07_seq_linearity() {
 // NHOM 2: dot_openmp (test 8-14)
 // ---------------------------------------------------------------
 static bool t08_omp_basic() {
-    omp_set_num_threads(9);
+    omp_set_num_threads(8);
     CHECK(near(dot_openmp({1, 2, 3}, {4, 5, 6}), 32.0, 1e-12));
     return true;
 }

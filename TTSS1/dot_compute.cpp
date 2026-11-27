@@ -55,16 +55,16 @@ double dot_openmp(const std::vector<double>& A, const std::vector<double>& B)
         throw std::invalid_argument("Hai vector phai co cung so phan tu.");
 
     const int64_t N = static_cast<int64_t>(A.size());
+
     if (N == 0) return 0.0;
 
     double sum = 0.0;
-    
-    //Thiet lap so luong luong
-    // Co the thay doi hoac de mac dinh theo CPU
-    omp_set_num_threads (4);
+
     #pragma omp parallel for reduction(+:sum) schedule(static)
     for (int64_t i = 0; i < N; ++i)
+    {
         sum += A[i] * B[i];
+    }
     return sum;
 }
 

@@ -1,9 +1,9 @@
+#powershell -ExecutionPolicy Bypass -File scripts\run_tests.ps1
 #.\scripts\run_tests.ps1
 
 # ==========================================
 # RUN TESTS - TTS1
 # ==========================================
-
 # 1. Xac dinh thu muc goc TTS1
 $ProjectDir = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 
