@@ -9,25 +9,7 @@
 
 namespace {
 
-    // Hàm kiểm tra chuỗi số nguyên dương an toàn (chặn dấu '-', khoảng trắng và ký tự thừa)
-    bool parse_positive_uint64(const std::string& s, uint64_t& out) {
-        if (s.empty() || s[0] == '-' || s[0] == '+') return false;
-        for (unsigned char c : s) {
-            if (!std::isdigit(c)) return false;
-        }
-        try {
-            size_t pos = 0;
-            uint64_t val = std::stoull(s, &pos);
-            if (pos != s.size() || val == 0) return false;
-            out = val;
-            return true;
-        }
-        catch (...) {
-            return false;
-        }
-    }
-
-    // Hàm kiểm tra chuỗi số nguyên không âm (cho phép seed = 0)
+    // Kiểm tra số nguyên không âm (>= 0), dùng cho --seed
     bool parse_non_negative_uint64(const std::string& s, uint64_t& out) {
         if (s.empty() || s[0] == '-' || s[0] == '+') return false;
         for (unsigned char c : s) {
@@ -43,6 +25,12 @@ namespace {
         catch (...) {
             return false;
         }
+    }
+
+    // Kiểm tra số nguyên dương (> 0), dùng cho --gen và --threads
+    bool parse_positive_uint64(const std::string& s, uint64_t& out) {
+        if (!parse_non_negative_uint64(s, out) || out == 0) return false;
+        return true;
     }
 
     bool parse_positive_int(const std::string& s, int& out) {
@@ -99,7 +87,7 @@ Config parse_args(int argc, char* argv[]) {
         }
         else if (arg == "--seed" && i + 1 < argc) {
             if (!parse_non_negative_uint64(argv[++i], cfg.seed)) {
-                std::cerr << "Lỗi: --seed phải là số nguyên không âm >= 0!\n";
+                std::cerr << "Lỗi: --seed phải là số nguyên >= 0 (0 = ngẫu nhiên theo thời gian)!\n";
                 std::exit(1);
             }
         }
@@ -163,7 +151,7 @@ void run_interactive_menu() {
                 continue;
             }
 
-            generate_binary_data(filepath, N);
+            generate_binary_data(filepath, N, 0);
         }
         else if (choice == 2) {
             Config cfg;
@@ -173,7 +161,7 @@ void run_interactive_menu() {
             if (!(std::cin >> mode_choice) || (mode_choice < 1 || mode_choice > 3)) {
                 if (std::cin.eof()) break;
                 clear_bad_input();
-                std::cout << "Lỗi: Vui lòng chọn 1, 2 hoặc 3!\n";
+                std::cout << "Loi: Vui lòng chọn 1, 2 hoặc 3!\n";
                 continue;
             }
 
