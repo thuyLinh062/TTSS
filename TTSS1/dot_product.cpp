@@ -25,7 +25,7 @@ int main(int argc, char* argv[]) {
         return generate_binary_data(cfg.gen_file, cfg.gen_size, cfg.seed) ? 0 : 1;
     }
 
-    if (cfg.input_file.empty() || (cfg.mode != "seq" && cfg.mode != "omp")) {
+    if (cfg.input_file.empty() || (cfg.mode != "seq" && cfg.mode != "omp" && cfg.mode != "compare")) {
         print_usage(argv[0]);
         return 1;
     }
