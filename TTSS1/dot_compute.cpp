@@ -12,11 +12,6 @@
 
 using Clock = std::chrono::steady_clock;
 
-struct Metrics {
-    double speedup = 1.0;
-    double efficiency = 100.0; // Đơn vị: %
-};
-
 Metrics calc_metrics(double t_seq, double t_omp, int threads) {
     Metrics m;
     if (t_omp > 0.0 && threads > 0) {
@@ -39,7 +34,15 @@ bool generate_binary_data(const std::string& filepath, uint64_t N, uint64_t seed
     }
     out.write(reinterpret_cast<const char*>(&N), sizeof(uint64_t));
 
-    std::mt19937_64 rng(seed);
+    uint64_t actual_seed = seed;
+    if (actual_seed == 0) {
+        std::random_device rd;
+        actual_seed = (static_cast<uint64_t>(rd()) << 32) ^
+            static_cast<uint64_t>(Clock::now().time_since_epoch().count());
+        if (actual_seed == 0) actual_seed = 1;
+    }
+
+    std::mt19937_64 rng(actual_seed);
     std::uniform_real_distribution<double> dist(-1.0, 1.0);
 
     const size_t CHUNK = 1 << 20; // Ghi theo khối 1M phần tử để tiết kiệm RAM
@@ -58,7 +61,7 @@ bool generate_binary_data(const std::string& filepath, uint64_t N, uint64_t seed
             remaining -= current;
         }
     }
-    std::cout << "Đã sinh xong file dữ liệu N=" << N << " tại: " << filepath << "\n";
+    std::cout << "Đã sinh xong file dữ liệu N=" << N << " (seed=" << actual_seed << ") tại: " << filepath << "\n";
     return true;
 }
 
@@ -95,7 +98,7 @@ void print_benchmark_result(const Config& cfg, uint64_t N, double result, bool i
     Metrics m = is_compare ? calc_metrics(t_comp_seq, t_comp_omp, cfg.threads) : Metrics{ 1.0, 100.0 };
 
     if (cfg.csv_output) {
-        // Đúng 8 cột theo chuẩn test: mode,threads,N,t_init,t_io,t_comp,t_total,result
+        // Giữ nguyên định dạng CSV 8 cột để tương thích 100% với bộ test tự động
         std::cout << cfg.mode << "," << cfg.threads << "," << N << ","
             << std::fixed << std::setprecision(6)
             << t_init << "," << t_io << "," << t_comp << "," << t_tot << ","
@@ -196,7 +199,10 @@ bool run_benchmark(Config cfg) {
         t_comp_omp = std::chrono::duration<double>(t1 - t0).count();
     }
     else {
-        // Chế độ compare: chạy cả tuần tự và OpenMP để đối chiếu kết quả và tính Speedup/Efficiency
+        // Warm-up: khởi tạo trước thread pool OpenMP và làm nóng dữ liệu để phép đo cân bằng
+        volatile double warmup = dot_openmp(A, B);
+        (void)warmup;
+
         auto t0_s = Clock::now();
         double res_seq = dot_sequential(A, B);
         auto t1_s = Clock::now();
