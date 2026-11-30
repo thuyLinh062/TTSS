@@ -23,13 +23,13 @@ Metrics calc_metrics(double t_seq, double t_omp, int threads) {
 
 bool generate_binary_data(const std::string& filepath, uint64_t N, uint64_t seed) {
     if (N == 0) {
-        std::cerr << "Lỗi: Số lượng phần tử N phải lớn hơn 0!\n";
+        std::cerr << "Loi: Số lượng phần tử N phải lớn hơn 0!\n";
         return false;
     }
 
     std::ofstream out(filepath, std::ios::binary);
     if (!out) {
-        std::cerr << "Lỗi: Không thể mở file để ghi: " << filepath << "\n";
+        std::cerr << "Loi: Không thể mở file để ghi: " << filepath << "\n";
         return false;
     }
     out.write(reinterpret_cast<const char*>(&N), sizeof(uint64_t));
@@ -55,7 +55,7 @@ bool generate_binary_data(const std::string& filepath, uint64_t N, uint64_t seed
             for (size_t i = 0; i < current; ++i) buf[i] = dist(rng);
             out.write(reinterpret_cast<const char*>(buf.data()), current * sizeof(double));
             if (!out) {
-                std::cerr << "Lỗi: Ghi dữ liệu ra file thất bại!\n";
+                std::cerr << "Loi: Ghi dữ liệu ra file thất bại!\n";
                 return false;
             }
             remaining -= current;
@@ -93,16 +93,40 @@ double dot_openmp(const std::vector<double>& A, const std::vector<double>& B) {
 void print_benchmark_result(const Config& cfg, uint64_t N, double result, bool is_match,
     double t_init, double t_io, double t_comp_seq, double t_comp_omp) {
     const bool is_compare = (cfg.mode == "compare");
+    const bool has_metrics = (cfg.mode == "omp" || is_compare);
     double t_comp = (cfg.mode == "seq") ? t_comp_seq : t_comp_omp;
     double t_tot = t_init + t_io + t_comp;
-    Metrics m = is_compare ? calc_metrics(t_comp_seq, t_comp_omp, cfg.threads) : Metrics{ 1.0, 100.0 };
+
+    Metrics m;
+    if (has_metrics) {
+        m = calc_metrics(t_comp_seq, t_comp_omp, cfg.threads);
+    }
 
     if (cfg.csv_output) {
-        // Giữ nguyên định dạng CSV 8 cột để tương thích 100% với bộ test tự động
-        std::cout << cfg.mode << "," << cfg.threads << "," << N << ","
+        // 10 cot CSV:
+        // mode,threads,N,t_init,t_io,t_comp,t_total,speedup,efficiency,result
+        std::cout << cfg.mode << ","
+            << cfg.threads << ","
+            << N << ","
             << std::fixed << std::setprecision(6)
-            << t_init << "," << t_io << "," << t_comp << "," << t_tot << ","
-            << std::setprecision(10) << result << "\n";
+            << t_init << ","
+            << t_io << ","
+            << t_comp << ","
+            << t_tot << ",";
+
+        if (has_metrics) {
+            std::cout << std::setprecision(10)
+                << m.speedup << ","
+                << m.efficiency;
+        }
+        else {
+            // De trong hai cot speedup va efficiency cho che do seq
+            std::cout << ",";
+        }
+
+        std::cout << ","
+            << std::setprecision(10)
+            << result << "\n";
     }
     else {
         std::cout << "\n=== KẾT QUẢ BÀI 1: TÍCH VÔ HƯỚNG ===\n"
@@ -115,7 +139,7 @@ void print_benchmark_result(const Config& cfg, uint64_t N, double result, bool i
             << "T_compute (s): " << t_comp << "\n"
             << "T_total (s)  : " << t_tot << "\n";
 
-        if (is_compare) {
+        if (has_metrics) {
             std::cout << "------------------------------------\n"
                 << "T_seq_ref (s): " << t_comp_seq << "\n"
                 << std::setprecision(4)
@@ -139,14 +163,14 @@ bool run_benchmark(Config cfg) {
 
     std::ifstream in(cfg.input_file, std::ios::binary);
     if (!in) {
-        std::cerr << "Lỗi: Không thể mở file input: " << cfg.input_file << "\n";
+        std::cerr << "Loi: Không thể mở file input: " << cfg.input_file << "\n";
         return false;
     }
 
     uint64_t N = 0;
     in.read(reinterpret_cast<char*>(&N), sizeof(N));
     if (in.gcount() != static_cast<std::streamsize>(sizeof(N)) || N == 0) {
-        std::cerr << "Lỗi: File nhị phân thiếu header hoặc N=0!\n";
+        std::cerr << "Loi: File nhị phân thiếu header hoặc N=0!\n";
         return false;
     }
 
@@ -154,13 +178,13 @@ bool run_benchmark(Config cfg) {
     in.seekg(0, std::ios::end);
     const std::streamoff end_pos = in.tellg();
     if (end_pos < static_cast<std::streamoff>(sizeof(N))) {
-        std::cerr << "Lỗi: Không thể xác định kích thước file!\n";
+        std::cerr << "Loi: Không thể xác định kích thước file!\n";
         return false;
     }
     const uint64_t file_size = static_cast<uint64_t>(end_pos);
     const uint64_t payload = file_size - sizeof(N);
     if (payload % (2 * sizeof(double)) != 0 || payload / (2 * sizeof(double)) != N) {
-        std::cerr << "Lỗi: Kích thước file (" << file_size << " bytes) không khớp với header N=" << N << "!\n";
+        std::cerr << "Loi: Kích thước file (" << file_size << " bytes) không khớp với header N=" << N << "!\n";
         return false;
     }
     in.seekg(sizeof(N), std::ios::beg);
@@ -174,7 +198,7 @@ bool run_benchmark(Config cfg) {
     in.read(reinterpret_cast<char*>(A.data()), static_cast<std::streamsize>(N * sizeof(double)));
     in.read(reinterpret_cast<char*>(B.data()), static_cast<std::streamsize>(N * sizeof(double)));
     if (!in) {
-        std::cerr << "Lỗi: Đọc dữ liệu từ file thất bại (file bị cắt ngắn hoặc hỏng)!\n";
+        std::cerr << "Loi: Đọc dữ liệu từ file thất bại (file bị cắt ngắn hoặc hỏng)!\n";
         return false;
     }
     in.close();
@@ -192,22 +216,19 @@ bool run_benchmark(Config cfg) {
         auto t1 = Clock::now();
         t_comp_seq = std::chrono::duration<double>(t1 - t0).count();
     }
-    else if (cfg.mode == "omp") {
-        auto t0 = Clock::now();
-        result = dot_openmp(A, B);
-        auto t1 = Clock::now();
-        t_comp_omp = std::chrono::duration<double>(t1 - t0).count();
-    }
     else {
-        // Warm-up: khởi tạo trước thread pool OpenMP và làm nóng dữ liệu để phép đo cân bằng
-        volatile double warmup = dot_openmp(A, B);
-        (void)warmup;
+        if (cfg.mode == "compare") {
+            volatile double warmup = dot_openmp(A, B);
+            (void)warmup;
+        }
 
+        // Chạy tuần tự làm mốc chuẩn T_seq
         auto t0_s = Clock::now();
         double res_seq = dot_sequential(A, B);
         auto t1_s = Clock::now();
         t_comp_seq = std::chrono::duration<double>(t1_s - t0_s).count();
 
+        // Chạy song song OpenMP để lấy T_omp
         auto t0_o = Clock::now();
         result = dot_openmp(A, B);
         auto t1_o = Clock::now();
