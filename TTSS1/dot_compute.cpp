@@ -97,7 +97,6 @@ void print_benchmark_result(const Config& cfg, uint64_t N, double result, bool i
     double t_comp = (cfg.mode == "seq") ? t_comp_seq : t_comp_omp;
     double t_tot = t_init + t_io + t_comp;
 
-    // Che do seq mac dinh speedup = 1.0, efficiency = 100.0 de dam bao parse so thuc trong CSV 10 cot
     Metrics m;
     if (has_metrics) {
         m = calc_metrics(t_comp_seq, t_comp_omp, cfg.threads);
@@ -113,10 +112,20 @@ void print_benchmark_result(const Config& cfg, uint64_t N, double result, bool i
             << t_init << ","
             << t_io << ","
             << t_comp << ","
-            << t_tot << ","
+            << t_tot << ",";
+
+        if (has_metrics) {
+            std::cout << std::setprecision(10)
+                << m.speedup << ","
+                << m.efficiency;
+        }
+        else {
+            // De trong hai cot speedup va efficiency cho che do seq
+            std::cout << ",";
+        }
+
+        std::cout << ","
             << std::setprecision(10)
-            << m.speedup << ","
-            << m.efficiency << ","
             << result << "\n";
     }
     else {

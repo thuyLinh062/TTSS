@@ -147,7 +147,7 @@ int main(int argc, char* argv[]) {
     std::cout << "So lan lap moi cau hinh : " << repetitions << '\n';
     std::cout << "So CPU logic (hardware_concurrency): " << hardware_threads << '\n';
     std::cout << "So CPU ma OpenMP nhin thay       : " << omp_get_num_procs() << '\n';
-    std::cout << "Cac muc thread                    : 1, 2, 4, 8\n";
+    std::cout << "Cac muc thread                    : 1, 2, 4, 8, 12\n";
     std::cout << "File du lieu ket qua              : benchmark_raw.csv\n";
 
     for (uint64_t N : sizes) {
@@ -158,6 +158,9 @@ int main(int argc, char* argv[]) {
                   << (2.0 * static_cast<double>(N) * sizeof(double) / (1024.0 * 1024.0))
                   << " MiB\n";
 
+        // Chuyen sang 6 chu so thap phan cho cac ket qua thoi gian
+        std::cout << std::fixed << std::setprecision(6);
+
         std::vector<double> A, B;
         try {
             generate_vectors(N, A, B, 42);
@@ -167,80 +170,214 @@ int main(int argc, char* argv[]) {
             return 2;
         }
 
-        // Warm-up ca hai phien ban de giam anh huong khoi tao ban dau.
-        double warmup_seq = 0.0, warmup_omp = 0.0;
+
+        // =====================================================
+        // 1. WARM-UP CAC CAU HINH TRUOC KHI DO CHINH THUC
+        // =====================================================
+
+        double warmup_seq = 0.0;
         measure_sequential(A, B, warmup_seq);
-        measure_openmp(A, B, 1, warmup_omp);
+
+        for (int p : thread_counts) {
+            double warmup_omp = 0.0;
+            measure_openmp(A, B, p, warmup_omp);
+        }
+
+        // =====================================================
+        // 2. KHOI TAO CAC VECTOR LUU THOI GIAN DO
+        // =====================================================
 
         std::vector<double> seq_times;
         seq_times.reserve(static_cast<size_t>(repetitions));
-        double reference = 0.0;
 
-        // Do baseline tuan tu nhieu lan.
-        for (int r = 0; r < repetitions; ++r) {
-            double result = 0.0;
-            const double elapsed = measure_sequential(A, B, result);
-            seq_times.push_back(elapsed);
-            reference = result;
+        // Moi phan tu tuong ung voi mot muc thread:
+        // omp_times[0] = 1 thread
+        // omp_times[1] = 2 threads
+        // omp_times[2] = 4 threads
+        // omp_times[3] = 8 threads
+
+        std::vector<std::vector<double>> omp_times(
+            thread_counts.size()
+        );
+
+        std::vector<bool> all_correct(
+            thread_counts.size(), true
+        );
+
+        for (auto& times : omp_times) {
+            times.reserve(static_cast<size_t>(repetitions));
         }
 
-        const Statistics seq_stats = calculate_statistics(seq_times);
-        std::cout << "\nSequential: median=" << seq_stats.median
-                  << " s, min=" << seq_stats.minimum
-                  << " s, max=" << seq_stats.maximum
-                  << " s, IQR=" << seq_stats.iqr << " s\n";
+        // =====================================================
+        // 3. DO CAC CAU HINH THEO THU TU NGAU NHIEN
+        // =====================================================
 
-        std::cout << std::fixed << std::setprecision(6);
-        std::cout << "\n" << std::left
-                  << std::setw(9) << "Threads"
-                  << std::setw(15) << "OMP median(s)"
-                  << std::setw(13) << "Speedup"
-                  << std::setw(17) << "Efficiency(%)"
-                  << std::setw(13) << "Min(s)"
-                  << std::setw(13) << "Max(s)"
-                  << "IQR(s)\n";
+        double reference = 0.0;
 
-        for (int p : thread_counts) {
-            std::vector<double> omp_times;
-            omp_times.reserve(static_cast<size_t>(repetitions));
-            bool all_correct = true;
+        for (int r = 0; r < repetitions; ++r) {
 
-            // Warm-up rieng cho tung muc thread.
-            double warmup = 0.0;
-            measure_openmp(A, B, p, warmup);
+            // 0: Sequential
+            // 1: OpenMP 1 thread
+            // 2: OpenMP 2 threads
+            // 3: OpenMP 4 threads
+            // 4: OpenMP 8 threads
+            // 5: OpenMP 12 threads
 
-            for (int r = 1; r <= repetitions; ++r) {
-                double result = 0.0;
-                const double elapsed = measure_openmp(A, B, p, result);
-                const bool correct = close_enough(reference, result);
-                all_correct = all_correct && correct;
-                omp_times.push_back(elapsed);
+            std::vector<int> order;
 
-                // Ghi tung lan chay de co the kiem tra va ve bieu do sau nay.
-                const double speedup_run = seq_stats.median / elapsed;
-                const double efficiency_run = speedup_run / p * 100.0;
-                csv << N << ',' << p << ',' << r << ','
-                    << seq_stats.median << ',' << elapsed << ','
-                    << speedup_run << ',' << efficiency_run << ','
-                    << result << ',' << (correct ? "true" : "false") << '\n';
+            // 0 dai dien cho Sequential
+            order.push_back(0);
+
+            // Tu dong them cac cau hinh OpenMP
+            for (size_t i = 0; i < thread_counts.size(); ++i) {
+                order.push_back(static_cast<int>(i + 1));
             }
 
-            const Statistics omp_stats = calculate_statistics(omp_times);
-            const double speedup = seq_stats.median / omp_stats.median;
-            const double efficiency = speedup / p * 100.0;
+            // Su dung seed co the lap lai de ket qua thu tu
+            // xao tron co tinh tai lap giua cac lan chay.
+            std::mt19937 rng(
+                static_cast<unsigned int>(42 + N + r)
+            );
+
+            std::shuffle(order.begin(), order.end(), rng);
+
+            double seq_elapsed = 0.0;
+            double seq_result = 0.0;
+
+            std::vector<double> current_omp_times(
+                thread_counts.size(), 0.0
+            );
+
+            std::vector<double> current_omp_results(
+                thread_counts.size(), 0.0
+            );
+
+            // Thuc hien lan luot theo thu tu da xao tron.
+            for (int config : order) {
+
+                if (config == 0) {
+
+                    // Do Sequential
+                    seq_elapsed = measure_sequential(
+                        A, B, seq_result
+                    );
+
+                }
+                else {
+
+                    // Do OpenMP
+                    const size_t index =
+                        static_cast<size_t>(config - 1);
+
+                    const int p = thread_counts[index];
+
+                    current_omp_times[index] =
+                        measure_openmp(
+                            A,
+                            B,
+                            p,
+                            current_omp_results[index]
+                        );
+                }
+            }
+
+            // Luu ket qua Sequential cua luot hien tai.
+            seq_times.push_back(seq_elapsed);
+            reference = seq_result;
+
+            // Luu ket qua OpenMP va kiem tra tinh dung dan.
+            for (size_t i = 0; i < thread_counts.size(); ++i) {
+
+                omp_times[i].push_back(
+                    current_omp_times[i]
+                );
+
+                const bool correct = close_enough(
+                    seq_result,
+                    current_omp_results[i]
+                );
+
+                all_correct[i] =
+                    all_correct[i] && correct;
+
+                // Ghi ket qua tung lan chay vao CSV.
+                const int p = thread_counts[i];
+
+                const double speedup_run =
+                    seq_elapsed / current_omp_times[i];
+
+                const double efficiency_run =
+                    speedup_run / p * 100.0;
+
+                csv << N << ','
+                    << p << ','
+                    << (r + 1) << ','
+                    << seq_elapsed << ','
+                    << current_omp_times[i] << ','
+                    << speedup_run << ','
+                    << efficiency_run << ','
+                    << current_omp_results[i] << ','
+                    << (correct ? "true" : "false")
+                    << '\n';
+            }
+        }
+
+        // =====================================================
+        // 4. TINH THONG KE CHO SEQUENTIAL
+        // =====================================================
+
+        const Statistics seq_stats =
+            calculate_statistics(seq_times);
+
+        std::cout << "\nSequential: median="
+            << seq_stats.median
+            << " s, min=" << seq_stats.minimum
+            << " s, max=" << seq_stats.maximum
+            << " s, IQR=" << seq_stats.iqr
+            << " s\n";
+
+        // =====================================================
+        // 5. TINH THONG KE CHO CAC CAU HINH OPENMP
+        // =====================================================
+
+        std::cout << std::fixed << std::setprecision(6);
+
+        std::cout << "\n" << std::left
+            << std::setw(9) << "Threads"
+            << std::setw(15) << "OMP median(s)"
+            << std::setw(13) << "Speedup"
+            << std::setw(17) << "Efficiency(%)"
+            << std::setw(13) << "Min(s)"
+            << std::setw(13) << "Max(s)"
+            << "IQR(s)\n";
+
+        for (size_t i = 0; i < thread_counts.size(); ++i) {
+
+            const int p = thread_counts[i];
+
+            const Statistics omp_stats =
+                calculate_statistics(omp_times[i]);
+
+            const double speedup =
+                seq_stats.median / omp_stats.median;
+
+            const double efficiency =
+                speedup / p * 100.0;
 
             std::cout << std::left
-                      << std::setw(9) << p
-                      << std::setw(15) << omp_stats.median
-                      << std::setw(13) << speedup
-                      << std::setw(17) << efficiency
-                      << std::setw(13) << omp_stats.minimum
-                      << std::setw(13) << omp_stats.maximum
-                      << omp_stats.iqr << '\n';
+                << std::setw(9) << p
+                << std::setw(15) << omp_stats.median
+                << std::setw(13) << speedup
+                << std::setw(17) << efficiency
+                << std::setw(13) << omp_stats.minimum
+                << std::setw(13) << omp_stats.maximum
+                << omp_stats.iqr << '\n';
 
-            if (!all_correct) {
-                std::cerr << "CANH BAO: Ket qua OpenMP khong khop Sequential tai N="
-                          << N << ", threads=" << p << '\n';
+            if (!all_correct[i]) {
+                std::cerr
+                    << "CANH BAO: Ket qua OpenMP khong khop Sequential tai N="
+                    << N << ", threads=" << p << '\n';
+
                 return 3;
             }
         }

@@ -409,54 +409,67 @@ static bool t27_benchmark_huge_N_header_no_alloc() {
 // ---------------------------------------------------------------
 // NHOM 5: run_benchmark end-to-end (test 28-31)
 // ---------------------------------------------------------------
-static bool t28_benchmark_end_to_end_csv() {
-    // Dinh dang CSV moi gom 10 cot:
-    // mode,threads,N,t_init,t_io,t_comp,t_total,speedup,efficiency,result
-    TempFile f("tmp_small.bin");
-    write_bin(f.path, {1, 2, 3, 4}, {5, 6, 7, 8}); // dap an dung = 70
 
-    for (const char* mode : {"seq", "omp"}) {
+static bool t28_benchmark_end_to_end_csv() {
+    // CSV gom 10 cot:
+    // mode,threads,N,t_init,t_io,t_comp,t_total,speedup,efficiency,result
+
+    TempFile f("tmp_small.bin");
+    write_bin(f.path, { 1, 2, 3, 4 }, { 5, 6, 7, 8 });
+
+    for (const char* mode : { "seq", "omp" }) {
         Config cfg;
         cfg.mode = mode;
         cfg.threads = 2;
         cfg.input_file = f.path;
         cfg.csv_output = true;
+
         std::string text;
         bool ok = run_capture(cfg, text);
         CHECK(ok);
 
         std::vector<std::string> parts = split_csv(text);
+
         CHECK(parts.size() == 10);
         CHECK(parts[0] == mode);
-        // seq luon chay 1 luong, omp giu so luong da cau hinh
-        CHECK(parts[1] == (std::string(mode) == "seq" ? "1" : "2"));
+
+        CHECK(parts[1] ==
+            (std::string(mode) == "seq" ? "1" : "2"));
+
         CHECK(parts[2] == "4");
+
         CHECK(std::stod(parts[3]) >= 0.0);
         CHECK(std::stod(parts[4]) >= 0.0);
         CHECK(std::stod(parts[5]) >= 0.0);
+
         CHECK(near(std::stod(parts[9]), 70.0, 1e-9));
-        // t_total phai bang tong 3 giai doan (sai so lam tron 6 chu so)
-        double sum3 = std::stod(parts[3]) + std::stod(parts[4]) + std::stod(parts[5]);
+
+        // t_total = t_init + t_io + t_comp
+        double sum3 =
+            std::stod(parts[3]) +
+            std::stod(parts[4]) +
+            std::stod(parts[5]);
+
         CHECK(near(std::stod(parts[6]), sum3, 1e-5));
 
-        double speedup = std::stod(parts[7]);
-        double eff = std::stod(parts[8]);
         if (std::string(mode) == "seq") {
             // Seq khong co phep so sanh nen de trong
             CHECK(parts[7].empty());
             CHECK(parts[8].empty());
         }
         else {
+            // Chi doc speedup va efficiency khi chay OMP
             double speedup = std::stod(parts[7]);
             double eff = std::stod(parts[8]);
 
             CHECK(speedup > 0.0);
-
             CHECK(near(eff, speedup / 2.0 * 100.0, 1e-2));
         }
     }
+
     return true;
 }
+
 static bool t29_benchmark_text_output() {
     // Che do in van ban (khong CSV): seq khong in Speedup, omp in Speedup/Efficiency + khop ket qua
     TempFile f("tmp_text.bin");
