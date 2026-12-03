@@ -434,7 +434,7 @@ static bool t29_benchmark_text_output_fields() {
     CHECK(text.find("T_IO") != std::string::npos);
     CHECK(text.find("T_compute") != std::string::npos);
     CHECK(text.find("T_total") != std::string::npos);
-    CHECK(text.find("Mat khau tim") != std::string::npos);
+    CHECK(text.find("Mật khẩu tìm") != std::string::npos);
     CHECK(text.find("pnkhuong") != std::string::npos);
     CHECK(text.find("Speedup") == std::string::npos); // seq khong in Speedup/Kiem tra khop
 
@@ -443,7 +443,7 @@ static bool t29_benchmark_text_output_fields() {
     CHECK(text.find("T_seq_ref") != std::string::npos);
     CHECK(text.find("Speedup") != std::string::npos);
     CHECK(text.find("Efficiency") != std::string::npos);
-    CHECK(text.find("Kiem tra khop") != std::string::npos);
+    CHECK(text.find("Kiểm tra khớp") != std::string::npos);
     CHECK(text.find("SAI L") == std::string::npos); // khong bao "SAI LECH"
     return true;
 }
