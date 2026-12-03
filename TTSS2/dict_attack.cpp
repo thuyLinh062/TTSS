@@ -1,7 +1,9 @@
 #include "dict_attack.hpp"
 #include <iostream>
-
+#include <windows.h>
 int main(int argc, char* argv[]) {
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
     // Nếu người dùng chỉ chạy file .exe
     if (argc == 1) {
         run_interactive_menu();
