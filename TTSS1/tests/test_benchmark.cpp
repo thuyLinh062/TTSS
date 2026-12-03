@@ -4,17 +4,136 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <numeric>
 #include <random>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
 #include <omp.h>
 
+#ifdef _WIN32
+// QUAN TRONG: windows.h mac dinh dinh nghia 2 macro "min" va "max" (kieu C
+// cu), se de giao vao bat ky cho nao go "min"/"max" trong file nay - ke ca
+// ben trong std::max(...)/std::min(...), gay loi bien dich sai cu phap.
+// NOMINMAX phai duoc #define TRUOC khi include windows.h de tat 2 macro nay.
+#define NOMINMAX
+#include <windows.h>
+#else
+#include <sys/utsname.h>
+#include <unistd.h>
+#endif
+
 using Clock = std::chrono::steady_clock;
+
+// =====================================================================
+// GHI NHAN MOI TRUONG CHAY THU NGHIEM (yeu cau bai tap: CPU, so loi, RAM,
+// he dieu hanh, compiler, co toi uu, phien ban thu vien). Phan nay duoc
+// bo sung vi ban goc cua test_benchmark.cpp chi in so CPU logic, chua ghi
+// day du cac thong tin con lai.
+// =====================================================================
+static std::string detect_os() {
+#ifdef _WIN32
+    const char* os = std::getenv("OS");
+    const char* arch = std::getenv("PROCESSOR_ARCHITECTURE");
+    std::ostringstream oss;
+    oss << (os ? os : "Windows") << " (" << (arch ? arch : "kien truc khong xac dinh") << ")";
+    return oss.str();
+#else
+    struct utsname uts;
+    if (uname(&uts) == 0) {
+        std::ostringstream oss;
+        oss << uts.sysname << " " << uts.release << " (" << uts.machine << ")";
+        return oss.str();
+    }
+    return "Khong xac dinh duoc (uname that bai)";
+#endif
+}
+
+static std::string detect_cpu_name() {
+#ifdef _WIN32
+    const char* id = std::getenv("PROCESSOR_IDENTIFIER");
+    return id ? std::string(id) : "Khong xac dinh duoc (bien PROCESSOR_IDENTIFIER rong)";
+#else
+    std::ifstream cpuinfo("/proc/cpuinfo");
+    std::string line;
+    while (std::getline(cpuinfo, line)) {
+        if (line.rfind("model name", 0) == 0) {
+            const size_t pos = line.find(':');
+            if (pos != std::string::npos) {
+                std::string name = line.substr(pos + 1);
+                const size_t start = name.find_first_not_of(" \t");
+                return (start == std::string::npos) ? name : name.substr(start);
+            }
+        }
+    }
+    return "Khong xac dinh duoc (khong doc duoc /proc/cpuinfo)";
+#endif
+}
+
+static std::string detect_ram() {
+#ifdef _WIN32
+    MEMORYSTATUSEX status;
+    status.dwLength = sizeof(status);
+    if (GlobalMemoryStatusEx(&status)) {
+        const double gib = static_cast<double>(status.ullTotalPhys) / (1024.0 * 1024.0 * 1024.0);
+        std::ostringstream oss;
+        oss << std::fixed << std::setprecision(2) << gib << " GiB";
+        return oss.str();
+    }
+    return "Khong xac dinh duoc";
+#else
+    const long pages = sysconf(_SC_PHYS_PAGES);
+    const long page_size = sysconf(_SC_PAGE_SIZE);
+    if (pages > 0 && page_size > 0) {
+        const double gib = (static_cast<double>(pages) * static_cast<double>(page_size)) /
+            (1024.0 * 1024.0 * 1024.0);
+        std::ostringstream oss;
+        oss << std::fixed << std::setprecision(2) << gib << " GiB";
+        return oss.str();
+    }
+    return "Khong xac dinh duoc";
+#endif
+}
+
+static std::string detect_compiler() {
+    std::ostringstream oss;
+#if defined(_MSC_VER)
+    oss << "MSVC (cl.exe), _MSC_VER=" << _MSC_VER;
+#elif defined(__clang__)
+    oss << "Clang " << __clang_major__ << "." << __clang_minor__ << "." << __clang_patchlevel__;
+#elif defined(__GNUC__)
+    oss << "GCC " << __GNUC__ << "." << __GNUC_MINOR__ << "." << __GNUC_PATCHLEVEL__;
+#else
+    oss << "Khong xac dinh duoc trinh bien dich";
+#endif
+    return oss.str();
+}
+
+static void print_environment_report(std::ostream& os) {
+    os << "========== MOI TRUONG CHAY THU NGHIEM ==========\n";
+    os << "He dieu hanh        : " << detect_os() << "\n";
+    os << "CPU                 : " << detect_cpu_name() << "\n";
+    os << "So CPU logic        : " << std::thread::hardware_concurrency()
+       << " (OpenMP nhin thay: " << omp_get_num_procs() << " loi)\n";
+    os << "RAM (uoc tinh)      : " << detect_ram() << "\n";
+    os << "GPU                 : Khong su dung - chuong trinh chi tinh toan tren CPU\n"
+       << "                      da luong thong qua OpenMP (khong co phien ban GPU).\n";
+    os << "Trinh bien dich     : " << detect_compiler() << "\n";
+    os << "Chuan C++           : __cplusplus = " << __cplusplus << "\n";
+#ifdef _OPENMP
+    os << "OpenMP              : duoc bat, ma phien ban dac ta _OPENMP = " << _OPENMP << "\n";
+#else
+    os << "OpenMP              : CANH BAO - KHONG duoc bat khi bien dich chuong trinh nay!\n";
+#endif
+    os << "Co bien dich (build): /O2 /openmp /EHsc /std:c++17\n"
+       << "                      (dung theo scripts/run_benchmark.ps1, khong doi theo may)\n";
+    os << "==================================================\n";
+}
 
 struct Statistics {
     double median = 0.0;
@@ -143,12 +262,26 @@ int main(int argc, char* argv[]) {
     csv << std::fixed << std::setprecision(10);
     write_csv_header(csv);
 
-    std::cout << "========== THU NGHIEM HIEU NANG TICH VO HUONG ==========\n";
+    // Ghi bao cao moi truong ra console VA ra file rieng (benchmark_environment.txt)
+    // de luu lai cung voi benchmark_raw.csv, phuc vu yeu cau "ghi ro moi truong".
+    print_environment_report(std::cout);
+    {
+        std::ofstream env_file("benchmark_environment.txt");
+        if (env_file) {
+            print_environment_report(env_file);
+        }
+        else {
+            std::cerr << "Canh bao: khong tao duoc benchmark_environment.txt\n";
+        }
+    }
+
+    std::cout << "\n========== THU NGHIEM HIEU NANG TICH VO HUONG ==========\n";
     std::cout << "So lan lap moi cau hinh : " << repetitions << '\n';
     std::cout << "So CPU logic (hardware_concurrency): " << hardware_threads << '\n';
     std::cout << "So CPU ma OpenMP nhin thay       : " << omp_get_num_procs() << '\n';
     std::cout << "Cac muc thread                    : 1, 2, 4, 8, 12\n";
     std::cout << "File du lieu ket qua              : benchmark_raw.csv\n";
+    std::cout << "File moi truong                   : benchmark_environment.txt\n";
 
     for (uint64_t N : sizes) {
         std::cout << "\n-------------------------------------------------------\n";
