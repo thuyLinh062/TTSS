@@ -79,33 +79,21 @@ Nếu PowerShell không cho phép thực thi script, có thể sử dụng tham 
 - Đường dẫn Visual Studio trong script hiện được cấu hình cố định. Người dùng cần kiểm tra và cập nhật đường dẫn nếu môi trường cài đặt khác với môi trường phát triển ban đầu.
 - Kết quả benchmark được xuất ra file `benchmark_raw.csv` sau khi chương trình chạy thành công.
 
-## Vẽ biểu đồ kết quả benchmark (`plot_results.py`)
+## Vẽ biểu đồ kết quả benchmark
 
-### 1. Chuẩn bị môi trường
-* Cài **Python 3** cho Windows (nhớ tích chọn **Add python.exe to PATH** khi cài, sau đó mở lại terminal/PowerShell mới).
-* Cài thư viện `matplotlib`:
-  ```powershell
-  python -m pip install matplotlib
-  ```
+### Chuẩn bị
+```powershell
+python -m pip install matplotlib
+```
 
-### 2. Vị trí file cần có
-* File dữ liệu đầu vào: `benchmark_raw.csv` (nằm ở thư mục gốc `TTSS1`).
-* File script vẽ biểu đồ: `scripts/plot_results.py`.
-
-### 3. Cách chạy
-Mở terminal tại thư mục gốc `TTSS1` và chạy:
-
+### Cách chạy
 ```powershell
 python .\scripts\plot_results.py --csv .\benchmark_raw.csv --out .\plots
 ```
 
-*(Có thể rút gọn thành `python .\scripts\plot_results.py` nếu dùng mặc định `--csv benchmark_raw.csv` và `--out plots`.)*
+*(Hoặc chạy ngắn gọn: `python .\scripts\plot_results.py`)*
 
-### 4. Kết quả đầu ra
-Script sẽ tạo thư mục `plots/` và xuất 3 biểu đồ PNG:
-* `plots/time_vs_N.png`: Thời gian tính toán (median) theo kích thước dữ liệu `N`.
-* `plots/speedup_vs_threads.png`: Speedup (median) theo số lượng thread.
-* `plots/efficiency_vs_threads.png`: Efficiency (median, %) theo số lượng thread.
-````[cite: 3]
-
-Bạn có thể chép thẳng đoạn này vào `README.md` rồi chỉnh sửa thêm tên/mô tả bài tập `TTSS1` theo ý bạn là dùng được ngay.
+### Kết quả xuất ra
+* `plots/time_vs_N.png`
+* `plots/speedup_vs_threads.png`
+* `plots/efficiency_vs_threads.png`
