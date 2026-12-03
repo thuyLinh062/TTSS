@@ -17,10 +17,6 @@
 #include <omp.h>
 
 #ifdef _WIN32
-// QUAN TRONG: windows.h mac dinh dinh nghia 2 macro "min" va "max" (kieu C
-// cu), se de giao vao bat ky cho nao go "min"/"max" trong file nay - ke ca
-// ben trong std::max(...)/std::min(...), gay loi bien dich sai cu phap.
-// NOMINMAX phai duoc #define TRUOC khi include windows.h de tat 2 macro nay.
 #define NOMINMAX
 #include <windows.h>
 #else

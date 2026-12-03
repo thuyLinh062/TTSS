@@ -1,0 +1,15 @@
+========== MOI TRUONG CHAY THU NGHIEM ==========
+He dieu hanh        : Windows_NT (AMD64)
+CPU                 : Intel64 Family 6 Model 186 Stepping 2, GenuineIntel
+So CPU logic        : 16 (OpenMP nhin thay: 16 loi)
+RAM (uoc tinh)      : 15.63 GiB
+GPU                 : Khong su dung - chuong trinh chi tinh toan tren CPU
+                      da luong thong qua OpenMP (khong co phien ban GPU).
+Trinh bien dich     : MSVC (cl.exe), _MSC_VER=1952
+Chuan C++           : __cplusplus = 199711
+OpenMP              : duoc bat, ma phien ban dac ta _OPENMP = 200203
+Thu vien bam        : SHA-256 tu cai dat rieng (sha256.hpp), khong phu thuoc
+                      thu vien ma hoa ngoai (khong OpenSSL/libsodium).
+Co bien dich (build): /O2 /openmp /EHsc /std:c++17
+                      (dung theo scripts/run_benchmark.ps1, khong doi theo may)
+==================================================
