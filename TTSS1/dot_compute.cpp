@@ -11,7 +11,7 @@
 #include <stdexcept>
 
 using Clock = std::chrono::steady_clock;
-
+// Hàm tính toán speedup và efficiency
 Metrics calc_metrics(double t_seq, double t_omp, int threads) {
     Metrics m;
     if (t_omp > 0.0 && threads > 0) {
@@ -20,34 +20,34 @@ Metrics calc_metrics(double t_seq, double t_omp, int threads) {
     }
     return m;
 }
-
+// Hàm sinh dữ liệu nhị phân cho bài toán tích vô hướng
 bool generate_binary_data(const std::string& filepath, uint64_t N, uint64_t seed) {
     if (N == 0) {
-        std::cerr << "Loi: Số lượng phần tử N phải lớn hơn 0!\n";
+        std::cerr << "Lỗi: Số lượng phần tử N phải lớn hơn 0!\n";
         return false;
     }
 
     std::ofstream out(filepath, std::ios::binary);
     if (!out) {
-        std::cerr << "Loi: Không thể mở file để ghi: " << filepath << "\n";
+        std::cerr << "Lỗi: Không thể mở file để ghi: " << filepath << "\n";
         return false;
     }
     out.write(reinterpret_cast<const char*>(&N), sizeof(uint64_t));
-
+    
     uint64_t actual_seed = seed;
-    if (actual_seed == 0) {
+	if (actual_seed == 0) { // Nếu seed = 0, sinh seed ngẫu nhiên dựa trên thời gian hiện tại
         std::random_device rd;
         actual_seed = (static_cast<uint64_t>(rd()) << 32) ^
             static_cast<uint64_t>(Clock::now().time_since_epoch().count());
         if (actual_seed == 0) actual_seed = 1;
     }
 
-    std::mt19937_64 rng(actual_seed);
-    std::uniform_real_distribution<double> dist(-1.0, 1.0);
+    std::mt19937_64 rng(actual_seed);   
+	std::uniform_real_distribution<double> dist(-1.0, 1.0); // Phân phối đều trong khoảng [-1.0, 1.0]
 
-    const size_t CHUNK = 1 << 20; // Ghi theo khối 1M phần tử để tiết kiệm RAM
-    std::vector<double> buf(CHUNK);
-
+    const size_t CHUNK = 1 << 20; 
+	std::vector<double> buf(CHUNK); // Bộ đệm để sinh dữ liệu theo từng chunk
+	// Sinh dữ liệu cho hai vector A và B
     for (int vec_id = 0; vec_id < 2; ++vec_id) {
         uint64_t remaining = N;
         while (remaining > 0) {
@@ -55,7 +55,7 @@ bool generate_binary_data(const std::string& filepath, uint64_t N, uint64_t seed
             for (size_t i = 0; i < current; ++i) buf[i] = dist(rng);
             out.write(reinterpret_cast<const char*>(buf.data()), current * sizeof(double));
             if (!out) {
-                std::cerr << "Loi: Ghi dữ liệu ra file thất bại!\n";
+                std::cerr << "Lỗi: Ghi dữ liệu ra file thất bại!\n";
                 return false;
             }
             remaining -= current;
@@ -64,7 +64,7 @@ bool generate_binary_data(const std::string& filepath, uint64_t N, uint64_t seed
     std::cout << "Đã sinh xong file dữ liệu N=" << N << " (seed=" << actual_seed << ") tại: " << filepath << "\n";
     return true;
 }
-
+// Hàm tính tích vô hướng theo cách tuần tự
 double dot_sequential(const std::vector<double>& A, const std::vector<double>& B) {
     if (A.size() != B.size()) {
         throw std::invalid_argument("Hai vector A và B phải có cùng kích thước!");
@@ -76,7 +76,7 @@ double dot_sequential(const std::vector<double>& A, const std::vector<double>& B
     }
     return sum;
 }
-
+// Hàm tính tích vô hướng theo cách song song sử dụng OpenMP
 double dot_openmp(const std::vector<double>& A, const std::vector<double>& B) {
     if (A.size() != B.size()) {
         throw std::invalid_argument("Hai vector A và B phải có cùng kích thước!");
@@ -89,7 +89,7 @@ double dot_openmp(const std::vector<double>& A, const std::vector<double>& B) {
     }
     return sum;
 }
-
+// Hàm in kết quả benchmark ra màn hình hoặc file CSV
 void print_benchmark_result(const Config& cfg, uint64_t N, double result, bool is_match,
     double t_init, double t_io, double t_comp_seq, double t_comp_omp) {
     const bool is_compare = (cfg.mode == "compare");
@@ -120,7 +120,7 @@ void print_benchmark_result(const Config& cfg, uint64_t N, double result, bool i
                 << m.efficiency;
         }
         else {
-            // De trong hai cot speedup va efficiency cho che do seq
+            //để trống hai cột speedup và efficiency cho chế độ seq 
             std::cout << ",";
         }
 
@@ -149,9 +149,9 @@ void print_benchmark_result(const Config& cfg, uint64_t N, double result, bool i
         }
     }
 }
-
+// Hàm chạy benchmark
 bool run_benchmark(Config cfg) {
-    // ==================== GIAI ĐOẠN 1: T_init ====================
+    // giai đoạn 1: T_init
     auto t0_init = Clock::now();
     if (cfg.mode == "omp" || cfg.mode == "compare") {
         omp_set_dynamic(0);
@@ -163,14 +163,14 @@ bool run_benchmark(Config cfg) {
 
     std::ifstream in(cfg.input_file, std::ios::binary);
     if (!in) {
-        std::cerr << "Loi: Không thể mở file input: " << cfg.input_file << "\n";
+        std::cerr << "Lỗi: Không thể mở file input: " << cfg.input_file << "\n";
         return false;
     }
 
     uint64_t N = 0;
     in.read(reinterpret_cast<char*>(&N), sizeof(N));
     if (in.gcount() != static_cast<std::streamsize>(sizeof(N)) || N == 0) {
-        std::cerr << "Loi: File nhị phân thiếu header hoặc N=0!\n";
+        std::cerr << "Lỗi: File nhị phân thiếu header hoặc N=0!\n";
         return false;
     }
 
@@ -178,13 +178,13 @@ bool run_benchmark(Config cfg) {
     in.seekg(0, std::ios::end);
     const std::streamoff end_pos = in.tellg();
     if (end_pos < static_cast<std::streamoff>(sizeof(N))) {
-        std::cerr << "Loi: Không thể xác định kích thước file!\n";
+        std::cerr << "Lỗi: Không thể xác định kích thước file!\n";
         return false;
     }
     const uint64_t file_size = static_cast<uint64_t>(end_pos);
     const uint64_t payload = file_size - sizeof(N);
     if (payload % (2 * sizeof(double)) != 0 || payload / (2 * sizeof(double)) != N) {
-        std::cerr << "Loi: Kích thước file (" << file_size << " bytes) không khớp với header N=" << N << "!\n";
+        std::cerr << "Lỗi: Kích thước file (" << file_size << " bytes) không khớp với header N=" << N << "!\n";
         return false;
     }
     in.seekg(sizeof(N), std::ios::beg);
@@ -193,18 +193,18 @@ bool run_benchmark(Config cfg) {
     std::vector<double> B(static_cast<size_t>(N));
     auto t1_init = Clock::now();
 
-    // ==================== GIAI ĐOẠN 2: T_IO ====================
+    //giai đoạn2: T_IO
     auto t0_io = Clock::now();
     in.read(reinterpret_cast<char*>(A.data()), static_cast<std::streamsize>(N * sizeof(double)));
     in.read(reinterpret_cast<char*>(B.data()), static_cast<std::streamsize>(N * sizeof(double)));
     if (!in) {
-        std::cerr << "Loi: Đọc dữ liệu từ file thất bại (file bị cắt ngắn hoặc hỏng)!\n";
+        std::cerr << "Lỗi: Đọc dữ liệu từ file thất bại (file bị cắt ngắn hoặc hỏng)!\n";
         return false;
     }
     in.close();
     auto t1_io = Clock::now();
 
-    // ==================== GIAI ĐOẠN 3: T_compute ====================
+    // giai đoạn 3: T_compute
     double t_comp_seq = 0.0;
     double t_comp_omp = 0.0;
     double result = 0.0;

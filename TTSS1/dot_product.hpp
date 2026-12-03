@@ -5,26 +5,26 @@
 #include <vector>
 
 struct Config {
-    std::string mode = "omp";      // "seq", "omp" hoặc "compare"
-    int threads = 4;               // Số luồng OpenMP
-    std::string input_file = "";   // Đường dẫn file nhị phân đầu vào
-    std::string gen_file = "";     // Đường dẫn xuất file nếu chạy chế độ sinh dữ liệu
-    uint64_t gen_size = 0;         // Kích thước N cần sinh
-    uint64_t seed = 42;            // Hạt giống ngẫu nhiên (0 = tự động theo thời gian)
-    bool csv_output = false;       // Xuất định dạng 1 dòng CSV cho script benchmark
+    std::string mode = "omp";      
+    int threads = 4;               
+    std::string input_file = "";   
+    std::string gen_file = "";     
+    uint64_t gen_size = 0;         
+    uint64_t seed = 42;            
+    bool csv_output = false;       
 };
 
 struct Metrics {
     double speedup = 1.0;
-    double efficiency = 100.0; // Đơn vị: %
+    double efficiency = 100.0;
 };
 
-// Xử lý tham số & giao diện (cli_menu.cpp)
+//Xử lý tham số & giao diện
 void print_usage(const char* prog);
 Config parse_args(int argc, char* argv[]);
 void run_interactive_menu();
 
-// Tính toán & xử lý dữ liệu (dot_compute.cpp)
+//Tính toán & xử lý dữ liệu
 Metrics calc_metrics(double t_seq, double t_omp, int threads);
 bool generate_binary_data(const std::string& filepath, uint64_t N, uint64_t seed = 42);
 double dot_sequential(const std::vector<double>& A, const std::vector<double>& B);

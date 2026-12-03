@@ -9,7 +9,7 @@
 
 namespace {
 
-    // Kiểm tra số nguyên không âm (>= 0), dùng cho --seed
+    //Kiểm tra số nguyên không âm (>= 0), dùng cho --seed
     bool parse_non_negative_uint64(const std::string& s, uint64_t& out) {
         if (s.empty() || s[0] == '-' || s[0] == '+') return false;
         for (unsigned char c : s) {
@@ -27,7 +27,7 @@ namespace {
         }
     }
 
-    // Kiểm tra số nguyên dương (> 0), dùng cho --gen và --threads
+    //Kiểm tra số nguyên dương (> 0), dùng cho --gen và --threads
     bool parse_positive_uint64(const std::string& s, uint64_t& out) {
         if (!parse_non_negative_uint64(s, out) || out == 0) return false;
         return true;
