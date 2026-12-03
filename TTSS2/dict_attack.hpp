@@ -7,11 +7,11 @@
 #include <vector>
 
 struct Config {
-    std::string mode = "omp";       // "seq" hoặc "omp"
-    int threads = 4;                // Số luồng OpenMP
-    std::string wordlist_path = ""; // Đường dẫn tệp từ điển
-    std::string target_hex = "";    // Chuỗi hash SHA-256 mục tiêu (64 ký tự hex)
-    std::string hash_word = "";     // Tiện ích sinh mã hash từ mật khẩu mẫu
+    std::string mode = "omp";       
+    int threads = 4;                
+    std::string wordlist_path = ""; 
+    std::string target_hex = "";    
+    std::string hash_word = "";     
     bool csv_output = false;
 };
 

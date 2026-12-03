@@ -1,4 +1,4 @@
-// Nguon tham khao: Dac ta chuan NIST FIPS 180-4 (Secure Hash Standard - SHA-256, Public Domain)
+// Nguồn tham khảo: Đặc tả chuẩn NIST FIPS 180-4 (Secure Hash Standard - SHA-256, Public Domain)
 #pragma once
  
 #include <array>
@@ -35,7 +35,7 @@ public:
         uint64_t total_bits = static_cast<uint64_t>(len) * 8;
         size_t padded_len = ((len + 8) / 64 + 1) * 64;
 
-        // Su dung bo dem stack cho mat khau thong thuong (<= 256 bytes) de tranh cap phat heap
+        // Sử dụng bộ đệm stack cho mật khẩu thông thường (<= 256 bytes) để tránh cấp phát heap
         uint8_t stack_buf[256];
         std::string heap_buf;
         uint8_t* msg = nullptr;
@@ -98,7 +98,7 @@ public:
 
     static std::array<uint8_t, 32> hex_to_bytes(const std::string& hex) {
         if (hex.size() != 64) {
-            throw std::invalid_argument("Ma hash SHA-256 phai gom dung 64 ky tu hex.");
+            throw std::invalid_argument("Mã hash SHA-256 phải gồm đúng 64 ký tự hex.");
         }
         std::array<uint8_t, 32> bytes{};
         for (size_t i = 0; i < 32; ++i) {

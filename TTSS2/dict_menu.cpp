@@ -5,10 +5,10 @@
 #include <limits>
 
 void print_usage(const char* prog) {
-    std::cerr << "Cach dung:\n"
-        << "  1. Tao ma hash mau:  " << prog << " --hash-word <mat_khau>\n"
-        << "  2. Chay thu nghiem:  " << prog << " --mode <seq|omp> --threads <P> --wordlist <file.txt> --hash <sha256_hex> [--csv]\n"
-        << "  3. Che do tuong tac: Chay truc tiep khong kem tham so\n";
+    std::cerr << "Cách dùng:\n"
+        << "  1. Tạo mã hash mẫu:  " << prog << " --hash-word <mat_khau>\n"
+        << "  2. Chạy thử nghiệm:  " << prog << " --mode <seq|omp> --threads <P> --wordlist <file.txt> --hash <sha256_hex> [--csv]\n"
+        << "  3. Chế độ tương tác: Chạy trực tiếp không kèm tham số\n";
 }
 
 Config parse_args(int argc, char* argv[]) {
@@ -32,37 +32,37 @@ Config parse_args(int argc, char* argv[]) {
 void run_interactive_menu() {
     while (true) {
         std::cout << "\n=============================================\n"
-            << "   MENU CHUONG TRINH TRA CUU SHA-256 (TTSS2)\n"
+            << "   MENU CHƯƠNG TRÌNH TRA CỨU SHA-256\n"
             << "=============================================\n"
-            << "  1. Tao ma hash SHA-256 mau tu chuoi\n"
-            << "  2. Chay thu nghiem (Sequential / OpenMP)\n"
-            << "  0. Thoat\n"
+            << "  1. Tạo mã hash SHA-256 mẫu từ chuỗi\n"
+            << "  2. Chạy thử nghiệm (Sequential / OpenMP)\n"
+            << "  0. Thoát\n"
             << "---------------------------------------------\n"
-            << "Nhap lua chon (0-2): ";
+            << "Nhập lựa chọn (0-2): ";
 
         int choice = -1;
         if (!(std::cin >> choice)) {
             std::cin.clear();
             std::cin.ignore((std::numeric_limits<std::streamsize>::max)(), '\n');
-            std::cout << "Vui long chi nhap so (0, 1 hoac 2)!\n";
+            std::cout << "Vui lòng chỉ nhập số (0, 1 hoặc 2)!\n";
             continue;
         }
 
         if (choice == 0) {
-            std::cout << "Da thoat chuong trinh.\n";
+            std::cout << "Đã thoát chương trình.\n";
             break;
         }
         else if (choice == 1) {
             std::string word;
-            std::cout << "Nhap chuoi can bam SHA-256 (vd: 123456): ";
+            std::cout << "Nhập chuỗi cần băm SHA-256 (vd: 123456): ";
             std::getline(std::cin >> std::ws, word);
 
-            std::cout << "Ma SHA-256: " << hash_single_word(word) << "\n";
+            std::cout << "Mã SHA-256: " << hash_single_word(word) << "\n";
         }
         else if (choice == 2) {
             Config cfg;
             int mode_choice = 2;
-            std::cout << "Chon che do chay (1: seq - Tuan tu | 2: omp - Da luong): ";
+            std::cout << "Chọn chế độ chạy (1: seq - Tuần tự | 2: omp - Đa luồng): ";
             std::cin >> mode_choice;
 
             if (mode_choice == 1) {
@@ -71,20 +71,20 @@ void run_interactive_menu() {
             }
             else {
                 cfg.mode = "omp";
-                std::cout << "Nhap so luong threads OpenMP (vd: 4): ";
+                std::cout << "Nhập số lượng threads OpenMP (vd: 4): ";
                 std::cin >> cfg.threads;
             }
 
-            std::cout << "Nhap ten file tu dien dau vao (vd: wordlist.txt): ";
+            std::cout << "Nhập tên file từ điển đầu vào (vd: wordlist.txt): ";
             std::getline(std::cin >> std::ws, cfg.wordlist_path);
 
-            std::cout << "Nhap chuoi hash SHA-256 muc tieu (64 ky tu hex): ";
+            std::cout << "Nhập chuỗi hash SHA-256 mục tiêu (64 ký tự hex): ";
             std::getline(std::cin >> std::ws, cfg.target_hex);
 
             run_benchmark(cfg);
         }
         else {
-            std::cout << "Lua chon khong hop le, vui long chon lai!\n";
+            std::cout << "Lựa chọn không hợp lệ, vui lòng chọn lại!\n";
         }
     }
 }
