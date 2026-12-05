@@ -20,8 +20,6 @@
 #ifdef _WIN32
 #define NOMINMAX
 #include <windows.h>
-// windows.h dinh nghia san macro near/far (tan du 16-bit) lam xung dot voi
-// ham near(double,double,double) tu viet ben duoi, nen phai undef ngay.
 #undef near
 #undef far
 #endif
