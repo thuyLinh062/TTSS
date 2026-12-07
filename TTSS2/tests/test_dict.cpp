@@ -17,6 +17,13 @@
 #include <utility>
 #include <vector>
 
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#undef near
+#undef far
+#endif
+
 // ---------------------------------------------------------------
 // Tien ich
 // ---------------------------------------------------------------
@@ -25,7 +32,7 @@ static int g_failed_checks = 0;
 #define CHECK(cond)                                                         \
     do {                                                                    \
         if (!(cond)) {                                                      \
-            std::cout << "      [loi] dong " << __LINE__ << ": " #cond "\n"; \
+            std::cout << "      [lỗi] dòng " << __LINE__ << ": " #cond "\n"; \
             ++g_failed_checks;                                              \
             return false;                                                   \
         }                                                                   \
@@ -317,7 +324,7 @@ static bool t24_error_hash_invalid_hex_chars_throws() {
     cfg.target_hex = std::string("zz") + std::string(62, 'a'); // du 64 ky tu nhung co 'z' khong hop le
     bool thrown = false;
     try {
-        run_benchmark(cfg);
+        (void)run_benchmark(cfg); // gia tri tra ve khong can dung, chi quan tam ngoai le nem ra
     } catch (const std::invalid_argument&) {
         thrown = true;
     }
@@ -556,57 +563,62 @@ struct TestCase {
 };
 
 int main() {
+#ifdef _WIN32
+    // Chuyen console Windows sang UTF-8 de in tieng Viet co dau khong bi loi font
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+#endif
     const std::vector<TestCase> tests = {
-        {"sha256: chuoi rong", t01_sha256_empty_string},
+        {"sha256: chuỗi rỗng", t01_sha256_empty_string},
         {"sha256: vector NIST 'abc'", t02_sha256_known_vector_abc},
-        {"sha256: cac tu trong wordlist mau", t03_sha256_known_vectors_wordlist},
-        {"sha256: chuoi dai 300 ky tu (nhanh cap phat heap)", t04_sha256_long_input_heap_path},
-        {"sha256: tat dinh va phan biet dau vao khac nhau", t05_sha256_deterministic_and_distinct},
-        {"sha256: dinh dang hex thuong, 64 ky tu", t06_sha256_output_format},
-        {"sha256: hex_to_bytes/bytes_to_hex roundtrip + hoa/thuong", t07_sha256_hex_roundtrip},
-        {"seq: tim dung vi tri tu co trong danh sach", t08_seq_finds_existing_word},
-        {"seq: khong tim thay tra ve -1", t09_seq_not_found_returns_minus_one},
-        {"seq: danh sach rong tra ve -1", t10_seq_empty_wordlist},
-        {"seq: danh sach 1 phan tu, khop", t11_seq_single_element_match},
-        {"seq: khop o vi tri cuoi cung", t12_seq_match_at_last_position},
-        {"seq: phan biet hoa/thuong (ABC != abc)", t13_seq_case_sensitive},
-        {"seq: danh sach lon 50000 tu, vi tri xac dinh truoc", t14_seq_large_wordlist_known_position},
-        {"omp: khop seq tren vi du co ban", t15_omp_matches_seq_basic},
-        {"omp: khong tim thay tra ve -1", t16_omp_not_found},
-        {"omp: danh sach rong tra ve -1", t17_omp_empty_wordlist},
-        {"omp: so luong nhieu hon so tu", t18_omp_more_threads_than_words},
-        {"omp: P = 1,2,3,4,8 deu tim dung vi tri", t19_omp_various_thread_counts},
-        {"omp: N = 1001 khong chia het cho 7 luong", t20_omp_n_not_divisible_by_threads},
-        {"omp: khop seq khi KHONG tim thay, nhieu muc threads", t21_omp_matches_seq_on_miss_various_threads},
-        {"loi: --hash sai do dai (khac 64 ky tu)", t22_error_hash_wrong_length},
-        {"loi: duong dan wordlist khong ton tai", t23_error_wordlist_not_found},
-        {"loi: --hash du 64 ky tu nhung chua ky tu khong-hex -> nem ngoai le", t24_error_hash_invalid_hex_chars_throws},
-        {"wordlist rong: khong phai loi, ket qua NOT_FOUND", t25_empty_wordlist_not_an_error},
-        {"khong tim thay: cot cuoi CSV = NOT_FOUND", t26_not_found_reported_as_NOT_FOUND_csv},
-        {"wordlist dang CRLF duoc tach dong dung", t27_crlf_line_endings_handled},
-        {"benchmark: seq + omp, CSV du 10 cot", t28_benchmark_end_to_end_csv_10_cols},
-        {"benchmark: in van ban seq / omp (Speedup, Efficiency)", t29_benchmark_text_output_fields},
-        {"benchmark: omp P = 1,2,4,8, cot threads va mat khau dung", t30_benchmark_omp_thread_counts_consistent},
-        {"benchmark: cot total_words khop so dong wordlist", t31_benchmark_wordlist_total_count_matches},
-        {"benchmark: sinh wordlist lon, omp khop ket qua tinh doc lap", t32_benchmark_generated_wordlist_consistent_e2e},
-        {"parse_args: tham so hop le", t33_parse_args_valid},
+        {"sha256: các từ trong wordlist mẫu", t03_sha256_known_vectors_wordlist},
+        {"sha256: chuỗi dài 300 ký tự (nhánh cấp phát heap)", t04_sha256_long_input_heap_path},
+        {"sha256: tất định và phân biệt đầu vào khác nhau", t05_sha256_deterministic_and_distinct},
+        {"sha256: định dạng hex thường, 64 ký tự", t06_sha256_output_format},
+        {"sha256: hex_to_bytes/bytes_to_hex roundtrip + hoa/thường", t07_sha256_hex_roundtrip},
+        {"seq: tìm đúng vị trí từ có trong danh sách", t08_seq_finds_existing_word},
+        {"seq: không tìm thấy trả về -1", t09_seq_not_found_returns_minus_one},
+        {"seq: danh sách rỗng trả về -1", t10_seq_empty_wordlist},
+        {"seq: danh sách 1 phần tử, khớp", t11_seq_single_element_match},
+        {"seq: khớp ở vị trí cuối cùng", t12_seq_match_at_last_position},
+        {"seq: phân biệt hoa/thường (ABC != abc)", t13_seq_case_sensitive},
+        {"seq: danh sách lớn 50000 từ, vị trí xác định trước", t14_seq_large_wordlist_known_position},
+        {"omp: khớp seq trên ví dụ cơ bản", t15_omp_matches_seq_basic},
+        {"omp: không tìm thấy trả về -1", t16_omp_not_found},
+        {"omp: danh sách rỗng trả về -1", t17_omp_empty_wordlist},
+        {"omp: số luồng nhiều hơn số từ", t18_omp_more_threads_than_words},
+        {"omp: P = 1,2,3,4,8 đều tìm đúng vị trí", t19_omp_various_thread_counts},
+        {"omp: N = 1001 không chia hết cho 7 luồng", t20_omp_n_not_divisible_by_threads},
+        {"omp: khớp seq khi KHÔNG tìm thấy, nhiều mức threads", t21_omp_matches_seq_on_miss_various_threads},
+        {"lỗi: --hash sai độ dài (khác 64 ký tự)", t22_error_hash_wrong_length},
+        {"lỗi: đường dẫn wordlist không tồn tại", t23_error_wordlist_not_found},
+        {"lỗi: --hash đủ 64 ký tự nhưng chứa ký tự không-hex -> ném ngoại lệ", t24_error_hash_invalid_hex_chars_throws},
+        {"wordlist rỗng: không phải lỗi, kết quả NOT_FOUND", t25_empty_wordlist_not_an_error},
+        {"không tìm thấy: cột cuối CSV = NOT_FOUND", t26_not_found_reported_as_NOT_FOUND_csv},
+        {"wordlist dạng CRLF được tách dòng đúng", t27_crlf_line_endings_handled},
+        {"benchmark: seq + omp, CSV đủ 10 cột", t28_benchmark_end_to_end_csv_10_cols},
+        {"benchmark: in văn bản seq / omp (Speedup, Efficiency)", t29_benchmark_text_output_fields},
+        {"benchmark: omp P = 1,2,4,8, cột threads và mật khẩu đúng", t30_benchmark_omp_thread_counts_consistent},
+        {"benchmark: cột total_words khớp số dòng wordlist", t31_benchmark_wordlist_total_count_matches},
+        {"benchmark: sinh wordlist lớn, omp khớp kết quả tính độc lập", t32_benchmark_generated_wordlist_consistent_e2e},
+        {"parse_args: tham số hợp lệ", t33_parse_args_valid},
     };
 
     int passed = 0;
-    std::cout << "===== CHAY " << tests.size() << " TEST CASE =====\n";
+    std::cout << "===== CHẠY " << tests.size() << " TEST CASE =====\n";
     for (size_t i = 0; i < tests.size(); ++i) {
         bool ok = false;
-        std::printf("  ... dang chay Test %02zu\n", i + 1);
+        std::printf("  ... đang chạy Test %02zu\n", i + 1);
         std::fflush(stdout);
         try {
             ok = tests[i].fn();
         } catch (const std::exception& e) {
-            std::cout << "      [ngoai le] " << e.what() << "\n";
+            std::cout << "      [ngoại lệ] " << e.what() << "\n";
         }
         std::printf("[%s] Test %02zu: %s\n", ok ? "PASS" : "FAIL", i + 1, tests[i].name);
         if (ok) ++passed;
     }
     std::cout << "=============================\n"
-              << "Ket qua: " << passed << "/" << tests.size() << " test dat\n";
+              << "Kết quả: " << passed << "/" << tests.size() << " test đạt\n";
     return passed == static_cast<int>(tests.size()) ? 0 : 1;
 }

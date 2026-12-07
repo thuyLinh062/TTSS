@@ -41,7 +41,7 @@ static std::string detect_os() {
     const char* os = std::getenv("OS");
     const char* arch = std::getenv("PROCESSOR_ARCHITECTURE");
     std::ostringstream oss;
-    oss << (os ? os : "Windows") << " (" << (arch ? arch : "kien truc khong xac dinh") << ")";
+    oss << (os ? os : "Windows") << " (" << (arch ? arch : "kiến trúc không xác định") << ")";
     return oss.str();
 #else
     struct utsname uts;
@@ -50,14 +50,14 @@ static std::string detect_os() {
         oss << uts.sysname << " " << uts.release << " (" << uts.machine << ")";
         return oss.str();
     }
-    return "Khong xac dinh duoc (uname that bai)";
+    return "Không xác định được (uname thất bại)";
 #endif
 }
 
 static std::string detect_cpu_name() {
 #ifdef _WIN32
     const char* id = std::getenv("PROCESSOR_IDENTIFIER");
-    return id ? std::string(id) : "Khong xac dinh duoc (bien PROCESSOR_IDENTIFIER rong)";
+    return id ? std::string(id) : "Không xác định được (biến PROCESSOR_IDENTIFIER rỗng)";
 #else
     std::ifstream cpuinfo("/proc/cpuinfo");
     std::string line;
@@ -71,7 +71,7 @@ static std::string detect_cpu_name() {
             }
         }
     }
-    return "Khong xac dinh duoc (khong doc duoc /proc/cpuinfo)";
+    return "Không xác định được (không đọc được /proc/cpuinfo)";
 #endif
 }
 
@@ -85,7 +85,7 @@ static std::string detect_ram() {
         oss << std::fixed << std::setprecision(2) << gib << " GiB";
         return oss.str();
     }
-    return "Khong xac dinh duoc";
+    return "Không xác định được";
 #else
     const long pages = sysconf(_SC_PHYS_PAGES);
     const long page_size = sysconf(_SC_PAGE_SIZE);
@@ -96,7 +96,7 @@ static std::string detect_ram() {
         oss << std::fixed << std::setprecision(2) << gib << " GiB";
         return oss.str();
     }
-    return "Khong xac dinh duoc";
+    return "Không xác định được";
 #endif
 }
 
@@ -109,31 +109,31 @@ static std::string detect_compiler() {
 #elif defined(__GNUC__)
     oss << "GCC " << __GNUC__ << "." << __GNUC_MINOR__ << "." << __GNUC_PATCHLEVEL__;
 #else
-    oss << "Khong xac dinh duoc trinh bien dich";
+    oss << "Không xác định được trình biên dịch";
 #endif
     return oss.str();
 }
 
 static void print_environment_report(std::ostream& os) {
-    os << "========== MOI TRUONG CHAY THU NGHIEM ==========\n";
-    os << "He dieu hanh        : " << detect_os() << "\n";
+    os << "========== MÔI TRƯỜNG CHẠY THỬ NGHIỆM ==========\n";
+    os << "Hệ điều hành        : " << detect_os() << "\n";
     os << "CPU                 : " << detect_cpu_name() << "\n";
-    os << "So CPU logic        : " << std::thread::hardware_concurrency()
-       << " (OpenMP nhin thay: " << omp_get_num_procs() << " loi)\n";
-    os << "RAM (uoc tinh)      : " << detect_ram() << "\n";
-    os << "GPU                 : Khong su dung - chuong trinh chi tinh toan tren CPU\n"
-       << "                      da luong thong qua OpenMP (khong co phien ban GPU).\n";
-    os << "Trinh bien dich     : " << detect_compiler() << "\n";
-    os << "Chuan C++           : __cplusplus = " << __cplusplus << "\n";
+    os << "Số CPU logic        : " << std::thread::hardware_concurrency()
+       << " (OpenMP nhìn thấy: " << omp_get_num_procs() << " lõi)\n";
+    os << "RAM (ước tính)      : " << detect_ram() << "\n";
+    os << "GPU                 : Không sử dụng - chương trình chỉ tính toán trên CPU\n"
+       << "                      đa luồng thông qua OpenMP (không có phiên bản GPU).\n";
+    os << "Trình biên dịch     : " << detect_compiler() << "\n";
+    os << "Chuẩn C++           : __cplusplus = " << __cplusplus << "\n";
 #ifdef _OPENMP
-    os << "OpenMP              : duoc bat, ma phien ban dac ta _OPENMP = " << _OPENMP << "\n";
+    os << "OpenMP              : được bật, mã phiên bản đặc tả _OPENMP = " << _OPENMP << "\n";
 #else
-    os << "OpenMP              : CANH BAO - KHONG duoc bat khi bien dich chuong trinh nay!\n";
+    os << "OpenMP              : CẢNH BÁO - KHÔNG được bật khi biên dịch chương trình này!\n";
 #endif
-    os << "Thu vien bam        : SHA-256 tu cai dat rieng (sha256.hpp), khong phu thuoc\n"
-       << "                      thu vien ma hoa ngoai (khong OpenSSL/libsodium).\n";
-    os << "Co bien dich (build): /O2 /openmp /EHsc /std:c++17\n"
-       << "                      (dung theo scripts/run_benchmark.ps1, khong doi theo may)\n";
+    os << "Thư viện băm        : SHA-256 tự cài đặt riêng (sha256.hpp), không phụ thuộc\n"
+       << "                      thư viện mã hóa ngoài (không OpenSSL/libsodium).\n";
+    os << "Cờ biên dịch (build): /O2 /openmp /EHsc /std:c++17\n"
+       << "                      (dùng theo scripts/run_benchmark.ps1, không đổi theo máy)\n";
     os << "==================================================\n";
 }
 
@@ -233,21 +233,26 @@ static void write_csv_header(std::ofstream& out) {
 }
 
 int main(int argc, char* argv[]) {
-    std::vector<uint64_t> sizes = { 100000ULL, 500000ULL, 2000000ULL };
+#ifdef _WIN32
+    // Chuyen console Windows sang UTF-8 de in tieng Viet co dau khong bi loi font
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+#endif
+    std::vector<uint64_t> sizes = { 100000ULL, 500000ULL, 1000000ULL, 5000000ULL };
     int repetitions = 5;
 
-    if (argc >= 4) {
+    if (argc >= 5) {
         sizes.clear();
         try {
-            for (int i = 1; i <= 3; ++i) {
+            for (int i = 1; i <= 4; ++i) {
                 const unsigned long long value = std::stoull(argv[i]);
-                if (value == 0) throw std::runtime_error("N phai lon hon 0");
+                if (value == 0) throw std::runtime_error("N phải lớn hơn 0");
                 sizes.push_back(static_cast<uint64_t>(value));
             }
-            if (argc >= 5) repetitions = std::stoi(argv[4]);
+            if (argc >= 6) repetitions = std::stoi(argv[5]);
         }
         catch (...) {
-            std::cerr << "Tham so khong hop le. Cach dung: test_benchmark.exe [N_nho N_vua N_lon [so_lan]]\n";
+            std::cerr << "Tham số không hợp lệ. Cách dùng: test_benchmark.exe [N1 N2 N3 N4 [số_lần]]\n";
             return 1;
         }
     }
@@ -256,13 +261,13 @@ int main(int argc, char* argv[]) {
             repetitions = std::stoi(argv[1]);
         }
         catch (...) {
-            std::cerr << "So lan lap khong hop le.\n";
+            std::cerr << "Số lần lặp không hợp lệ.\n";
             return 1;
         }
     }
 
     if (repetitions < 5) {
-        std::cerr << "Yeu cau bai tap: moi cau hinh phai chay it nhat 5 lan.\n";
+        std::cerr << "Yêu cầu bài tập: mỗi cấu hình phải chạy ít nhất 5 lần.\n";
         return 1;
     }
 
@@ -280,7 +285,7 @@ int main(int argc, char* argv[]) {
 
     std::ofstream csv("benchmark_raw.csv");
     if (!csv) {
-        std::cerr << "Khong tao duoc benchmark_raw.csv\n";
+        std::cerr << "Không tạo được benchmark_raw.csv\n";
         return 1;
     }
     csv << std::fixed << std::setprecision(10);
@@ -295,23 +300,23 @@ int main(int argc, char* argv[]) {
             print_environment_report(env_file);
         }
         else {
-            std::cerr << "Canh bao: khong tao duoc benchmark_environment.txt\n";
+            std::cerr << "Cảnh báo: không tạo được benchmark_environment.txt\n";
         }
     }
 
-    std::cout << "\n========== THU NGHIEM HIEU NANG TAN CONG TU DIEN (SHA-256) ==========\n";
-    std::cout << "So lan lap moi cau hinh : " << repetitions << '\n';
-    std::cout << "So CPU logic (hardware_concurrency): " << hardware_threads << '\n';
-    std::cout << "So CPU ma OpenMP nhin thay       : " << omp_get_num_procs() << '\n';
-    std::cout << "Cac muc thread                    : 1, 2, 4, 8, 12\n";
-    std::cout << "Kich ban do                       : mat khau muc tieu KHONG co trong"
-                 " danh sach (quet toan bo N phan tu)\n";
-    std::cout << "File du lieu ket qua              : benchmark_raw.csv\n";
-    std::cout << "File moi truong                   : benchmark_environment.txt\n";
+    std::cout << "\n========== THỬ NGHIỆM HIỆU NĂNG TẤN CÔNG TỪ ĐIỂN (SHA-256) ==========\n";
+    std::cout << "Số lần lặp mỗi cấu hình : " << repetitions << '\n';
+    std::cout << "Số CPU logic (hardware_concurrency): " << hardware_threads << '\n';
+    std::cout << "Số CPU mà OpenMP nhìn thấy       : " << omp_get_num_procs() << '\n';
+    std::cout << "Các mức thread                    : 1, 2, 4, 8, 12\n";
+    std::cout << "Kịch bản đo                       : mật khẩu mục tiêu KHÔNG có trong"
+                 " danh sách (quét toàn bộ N phần tử)\n";
+    std::cout << "File dữ liệu kết quả              : benchmark_raw.csv\n";
+    std::cout << "File môi trường                   : benchmark_environment.txt\n";
 
     for (uint64_t N : sizes) {
         std::cout << "\n-------------------------------------------------------\n";
-        std::cout << "KICH THUOC N = " << N << " tu\n";
+        std::cout << "KÍCH THƯỚC N = " << N << " từ\n";
 
         std::cout << std::fixed << std::setprecision(6);
 
@@ -320,7 +325,7 @@ int main(int argc, char* argv[]) {
             generate_words(N, words, 42);
         }
         catch (const std::bad_alloc&) {
-            std::cerr << "Khong du bo nho de tao du lieu N=" << N << '\n';
+            std::cerr << "Không đủ bộ nhớ để tạo dữ liệu N=" << N << '\n';
             return 2;
         }
         const std::vector<std::string_view> views = to_views(words);
@@ -486,7 +491,7 @@ int main(int argc, char* argv[]) {
             << " s, min=" << seq_stats.minimum
             << " s, max=" << seq_stats.maximum
             << " s, IQR=" << seq_stats.iqr
-            << " s (ket qua tim kiem = " << reference << ")\n";
+            << " s (kết quả tìm kiếm = " << reference << ")\n";
 
         // =====================================================
         // 5. TINH THONG KE CHO CAC CAU HINH OPENMP
@@ -527,7 +532,7 @@ int main(int argc, char* argv[]) {
 
             if (!all_correct[i]) {
                 std::cerr
-                    << "CANH BAO: Ket qua OpenMP khong khop Sequential tai N="
+                    << "CẢNH BÁO: Kết quả OpenMP không khớp Sequential tại N="
                     << N << ", threads=" << p << '\n';
 
                 return 3;
@@ -536,10 +541,10 @@ int main(int argc, char* argv[]) {
     }
 
     csv.close();
-    std::cout << "\nDa hoan thanh. Du lieu chi tiet duoc luu trong benchmark_raw.csv\n";
-    std::cout << "Luu y: thoi gian tren chi do phan tinh toan tan cong tu dien (bam + so sanh); "
-                 "khong bao gom sinh du lieu va doc/ghi file. Mat khau muc tieu duoc chon KHONG\n"
-                 "co trong danh sach de moi lan chay deu phai quet toan bo N phan tu, dam bao\n"
-                 "phep so sanh Sequential/OpenMP cong bang va khong phu thuoc vi tri tim thay.\n";
+    std::cout << "\nĐã hoàn thành. Dữ liệu chi tiết được lưu trong benchmark_raw.csv\n";
+    std::cout << "Lưu ý: thời gian trên chỉ đo phần tính toán tấn công từ điển (băm + so sánh); "
+                 "không bao gồm sinh dữ liệu và đọc/ghi file. Mật khẩu mục tiêu được chọn KHÔNG\n"
+                 "có trong danh sách để mỗi lần chạy đều phải quét toàn bộ N phần tử, đảm bảo\n"
+                 "phép so sánh Sequential/OpenMP công bằng và không phụ thuộc vị trí tìm thấy.\n";
     return 0;
 }

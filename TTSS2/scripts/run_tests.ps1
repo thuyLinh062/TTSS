@@ -5,12 +5,12 @@
 
 $ProjectDir = Split-Path -Parent $PSScriptRoot
 
-$TestFile    = Join-Path $ProjectDir "tests\test_dot.cpp"
+$TestFile    = Join-Path $ProjectDir "tests\test_dict.cpp"
 $ComputeFile = Join-Path $ProjectDir "dict_compute.cpp"
 $MenuFile    = Join-Path $ProjectDir "dict_menu.cpp"
 
-$BuildDir = Join-Path $ProjectDir "build\test_dot"
-$TestExe  = Join-Path $BuildDir "test_dot.exe"
+$BuildDir = Join-Path $ProjectDir "build\test_dict"
+$TestExe  = Join-Path $BuildDir "test_dict.exe"
 
 # Kiem tra cac file nguon
 $RequiredFiles = @($TestFile, $ComputeFile, $MenuFile)
@@ -60,7 +60,7 @@ Push-Location $ProjectDir
 
 cl.exe /nologo /O2 /openmp /EHsc /std:c++17 `
     /I. `
-    tests\test_dot.cpp `
+    tests\test_dict.cpp `
     dict_compute.cpp `
     dict_menu.cpp `
     "/Fo$BuildDir/" `

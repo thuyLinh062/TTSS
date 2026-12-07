@@ -14,6 +14,15 @@
 #include <utility>
 #include <vector>
 
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+// windows.h dinh nghia san macro near/far (tan du 16-bit) lam xung dot voi
+// ham near(double,double,double) tu viet ben duoi, nen phai undef ngay.
+#undef near
+#undef far
+#endif
+
 // ---------------------------------------------------------------
 // Tien ich
 // ---------------------------------------------------------------
@@ -22,7 +31,7 @@ static int g_failed_checks = 0;
 #define CHECK(cond)                                                         \
     do {                                                                    \
         if (!(cond)) {                                                      \
-            std::cout << "      [loi] dong " << __LINE__ << ": " #cond "\n"; \
+            std::cout << "      [lỗi] dòng " << __LINE__ << ": " #cond "\n"; \
             ++g_failed_checks;                                              \
             return false;                                                   \
         }                                                                   \
@@ -59,7 +68,7 @@ static std::vector<double> make_vec(size_t n, uint64_t seed) {
 
 // Ghi file .bin theo dung dinh dang cua chuong trinh: [N][A...][B...]
 static void write_bin(const std::string& path, const std::vector<double>& A,
-                      const std::vector<double>& B) {
+    const std::vector<double>& B) {
     std::ofstream out(path, std::ios::binary);
     uint64_t N = A.size();
     out.write(reinterpret_cast<const char*>(&N), sizeof(N));
@@ -69,7 +78,7 @@ static void write_bin(const std::string& path, const std::vector<double>& A,
 
 // Ghi file .bin "xau": header N tuy y + so luong double tuy y + so byte thua tuy y
 static void write_raw(const std::string& path, uint64_t header_N, size_t n_doubles,
-                      size_t extra_bytes = 0) {
+    size_t extra_bytes = 0) {
     std::ofstream out(path, std::ios::binary);
     out.write(reinterpret_cast<const char*>(&header_N), sizeof(header_N));
     std::vector<double> d(n_doubles, 1.0);
@@ -96,7 +105,7 @@ static bool run_capture(Config cfg, std::string& out_text) {
 }
 
 // Chay generate_binary_data, bat stdout/stderr
-static bool gen_capture(const std::string& path, uint64_t N, std::string& out_text, uint64_t seed = 42) 
+static bool gen_capture(const std::string& path, uint64_t N, std::string& out_text, uint64_t seed = 42)
 {
     std::ostringstream cap_out, cap_err;
     std::streambuf* old_out = std::cout.rdbuf(cap_out.rdbuf());
@@ -108,7 +117,7 @@ static bool gen_capture(const std::string& path, uint64_t N, std::string& out_te
     return ok;
 }
 
-static bool gen_quiet( const std::string& path, uint64_t N, uint64_t seed = 42 ) 
+static bool gen_quiet(const std::string& path, uint64_t N, uint64_t seed = 42)
 {
     std::string ignored;
     return gen_capture(path, N, ignored, seed);
@@ -116,7 +125,7 @@ static bool gen_quiet( const std::string& path, uint64_t N, uint64_t seed = 42 )
 
 static bool has_error_prefix(const std::string& text) {
     return text.find("L\xE1\xBB\x97" "i:") != std::string::npos ||
-           text.find("Loi:") != std::string::npos;
+        text.find("Loi:") != std::string::npos;
 }
 
 // Tach dong CSV theo dau phay (bo ky tu xuong dong o cuoi)
@@ -133,11 +142,11 @@ static std::vector<std::string> split_csv(std::string line) {
 // NHOM 1: dot_sequential (test 1-8)
 // ---------------------------------------------------------------
 static bool t01_seq_basic() {
-    CHECK(near(dot_sequential({1, 2, 3}, {4, 5, 6}), 32.0, 1e-12));
+    CHECK(near(dot_sequential({ 1, 2, 3 }, { 4, 5, 6 }), 32.0, 1e-12));
     return true;
 }
 static bool t02_seq_single_element() {
-    CHECK(near(dot_sequential({3.5}, {2.0}), 7.0, 1e-12));
+    CHECK(near(dot_sequential({ 3.5 }, { 2.0 }), 7.0, 1e-12));
     return true;
 }
 static bool t03_seq_empty() {
@@ -145,13 +154,13 @@ static bool t03_seq_empty() {
     return true;
 }
 static bool t04_seq_orthogonal() {
-    CHECK(dot_sequential({1, 0, 0}, {0, 1, 0}) == 0.0);
-    CHECK(dot_sequential({1, 2}, {-2, 1}) == 0.0);
+    CHECK(dot_sequential({ 1, 0, 0 }, { 0, 1, 0 }) == 0.0);
+    CHECK(dot_sequential({ 1, 2 }, { -2, 1 }) == 0.0);
     return true;
 }
 static bool t05_seq_negative_numbers() {
     // (-1)*4 + 2*(-5) + (-3)*(-6) = -4 - 10 + 18 = 4
-    CHECK(near(dot_sequential({-1, 2, -3}, {4, -5, -6}), 4.0, 1e-12));
+    CHECK(near(dot_sequential({ -1, 2, -3 }, { 4, -5, -6 }), 4.0, 1e-12));
     return true;
 }
 static bool t06_seq_commutative() {
@@ -170,8 +179,9 @@ static bool t08_seq_size_mismatch_throws() {
     // Moi: hai vector khac kich thuoc -> nem std::invalid_argument
     bool thrown = false;
     try {
-        dot_sequential({1, 2, 3}, {1, 2});
-    } catch (const std::invalid_argument&) {
+        dot_sequential({ 1, 2, 3 }, { 1, 2 });
+    }
+    catch (const std::invalid_argument&) {
         thrown = true;
     }
     CHECK(thrown);
@@ -183,13 +193,13 @@ static bool t08_seq_size_mismatch_throws() {
 // ---------------------------------------------------------------
 static bool t09_omp_basic() {
     omp_set_num_threads(8);
-    CHECK(near(dot_openmp({1, 2, 3}, {4, 5, 6}), 32.0, 1e-12));
+    CHECK(near(dot_openmp({ 1, 2, 3 }, { 4, 5, 6 }), 32.0, 1e-12));
     return true;
 }
 static bool t10_omp_more_threads_than_elements() {
     omp_set_num_threads(8);
-    CHECK(near(dot_openmp({3.5}, {2.0}), 7.0, 1e-12));
-    CHECK(near(dot_openmp({1, 2, 3}, {4, 5, 6}), 32.0, 1e-12));
+    CHECK(near(dot_openmp({ 3.5 }, { 2.0 }), 7.0, 1e-12));
+    CHECK(near(dot_openmp({ 1, 2, 3 }, { 4, 5, 6 }), 32.0, 1e-12));
     return true;
 }
 static bool t11_omp_empty() {
@@ -231,8 +241,9 @@ static bool t16_omp_size_mismatch_throws() {
     omp_set_num_threads(4);
     bool thrown = false;
     try {
-        dot_openmp({1, 2, 3}, {1, 2});
-    } catch (const std::invalid_argument&) {
+        dot_openmp({ 1, 2, 3 }, { 1, 2 });
+    }
+    catch (const std::invalid_argument&) {
         thrown = true;
     }
     CHECK(thrown);
@@ -336,7 +347,7 @@ static bool t23_benchmark_truncated_file() {
     // Moi: header N = 10 nhung chi co 10 double (thieu 1 vector) -> kich thuoc khong khop
     TempFile f("tmp_trunc.bin");
     write_raw(f.path, 10, 10);
-    for (const char* mode : {"seq", "omp"}) {
+    for (const char* mode : { "seq", "omp" }) {
         Config cfg;
         cfg.mode = mode;
         cfg.threads = 2;
@@ -364,7 +375,7 @@ static bool t25_benchmark_missing_header() {
     TempFile empty("tmp_empty.bin"), shorty("tmp_short.bin");
     { std::ofstream o(empty.path, std::ios::binary); }
     { std::ofstream o(shorty.path, std::ios::binary); o.write("abc", 3); }
-    for (const std::string* p : {&empty.path, &shorty.path}) {
+    for (const std::string* p : { &empty.path, &shorty.path }) {
         Config cfg;
         cfg.mode = "seq";
         cfg.input_file = *p;
@@ -381,7 +392,7 @@ static bool t26_benchmark_size_mismatch() {
     TempFile f1("tmp_extra1.bin"), f2("tmp_extra2.bin");
     write_raw(f1.path, 2, 4, 5);
     write_raw(f2.path, 2, 6);
-    for (const std::string* p : {&f1.path, &f2.path}) {
+    for (const std::string* p : { &f1.path, &f2.path }) {
         Config cfg;
         cfg.mode = "omp";
         cfg.threads = 2;
@@ -473,7 +484,7 @@ static bool t28_benchmark_end_to_end_csv() {
 static bool t29_benchmark_text_output() {
     // Che do in van ban (khong CSV): seq khong in Speedup, omp in Speedup/Efficiency + khop ket qua
     TempFile f("tmp_text.bin");
-    write_bin(f.path, {1, 2, 3, 4}, {5, 6, 7, 8});
+    write_bin(f.path, { 1, 2, 3, 4 }, { 5, 6, 7, 8 });
 
     Config cfg;
     cfg.input_file = f.path;
@@ -531,7 +542,7 @@ static bool t30_benchmark_generated_file_consistent() {
 static bool t31_benchmark_omp_thread_counts() {
     // omp voi nhieu so luong khac nhau: cot threads phai phan anh dung cau hinh, ket qua van = 70
     TempFile f("tmp_threads.bin");
-    write_bin(f.path, {1, 2, 3, 4}, {5, 6, 7, 8});
+    write_bin(f.path, { 1, 2, 3, 4 }, { 5, 6, 7, 8 });
     for (int p : {1, 2, 4, 8}) {
         Config cfg;
         cfg.mode = "omp";
@@ -578,8 +589,8 @@ static bool t33_metrics_degenerate_inputs() {
 static bool t34_parse_args_valid() {
     // Nhanh chay: --mode/--threads/--input/--csv
     {
-        std::vector<std::string> s = {"prog", "--mode", "seq", "--threads", "8",
-                                      "--input", "data.bin", "--csv"};
+        std::vector<std::string> s = { "prog", "--mode", "seq", "--threads", "8",
+                                      "--input", "data.bin", "--csv" };
         std::vector<char*> argv;
         for (auto& x : s) argv.push_back(&x[0]);
         Config cfg = parse_args(static_cast<int>(argv.size()), argv.data());
@@ -591,7 +602,7 @@ static bool t34_parse_args_valid() {
     }
     // Nhanh sinh du lieu: --gen/--output
     {
-        std::vector<std::string> s = {"prog", "--gen", "1000000", "--output", "out.bin"};
+        std::vector<std::string> s = { "prog", "--gen", "1000000", "--output", "out.bin" };
         std::vector<char*> argv;
         for (auto& x : s) argv.push_back(&x[0]);
         Config cfg = parse_args(static_cast<int>(argv.size()), argv.data());
@@ -612,58 +623,64 @@ struct TestCase {
 };
 
 int main() {
+#ifdef _WIN32
+    // Chuyen console Windows sang UTF-8 de in tieng Viet co dau khong bi loi font
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+#endif
     const std::vector<TestCase> tests = {
-        {"seq: [1,2,3].[4,5,6] = 32", t01_seq_basic},
-        {"seq: N = 1", t02_seq_single_element},
-        {"seq: vector rong = 0", t03_seq_empty},
-        {"seq: hai vector vuong goc = 0", t04_seq_orthogonal},
-        {"seq: so am", t05_seq_negative_numbers},
-        {"seq: tinh giao hoan dot(A,B) = dot(B,A)", t06_seq_commutative},
-        {"seq: tinh tuyen tinh dot(2A,B) = 2*dot(A,B)", t07_seq_linearity},
-        {"seq: khac kich thuoc -> nem invalid_argument", t08_seq_size_mismatch_throws},
-        {"omp: [1,2,3].[4,5,6] = 32", t09_omp_basic},
-        {"omp: so luong nhieu hon so phan tu", t10_omp_more_threads_than_elements},
-        {"omp: vector rong = 0", t11_omp_empty},
-        {"omp: 1 trieu so 1 -> dung 1000000", t12_omp_all_ones_exact},
-        {"omp: khop seq tren du lieu ngau nhien 1 trieu", t13_omp_matches_seq_random},
-        {"omp: P = 1,2,3,4,8 deu khop seq", t14_omp_various_thread_counts},
-        {"omp: N = 1001 khong chia het cho 7 luong", t15_omp_n_not_divisible_by_threads},
-        {"omp: khac kich thuoc -> nem invalid_argument", t16_omp_size_mismatch_throws},
-        {"gen: kich thuoc file = 8 + 16N byte", t17_gen_file_size},
-        {"gen: header ghi dung N", t18_gen_header_equals_N},
-        {"gen: cung seed tai lap, seed khac tao du lieu khac", t19_gen_reproducible_seed},
-        {"gen: gia tri trong [-1,1], A khac B", t20_gen_values_in_range_and_vectors_differ},
-        {"gen: N = 0 bi tu choi, khong tao file", t21_gen_zero_N_rejected},
-        {"loi: duong dan sai / file khong ton tai", t22_error_handling_bad_paths},
-        {"loi: file bi cat ngan (thieu vector B)", t23_benchmark_truncated_file},
-        {"loi: header N = 0", t24_benchmark_header_N_zero},
-        {"loi: file thieu header (< 8 byte)", t25_benchmark_missing_header},
-        {"loi: kich thuoc file khong khop header", t26_benchmark_size_mismatch},
-        {"loi: header N khong lo, bi chan truoc khi cap phat", t27_benchmark_huge_N_header_no_alloc},
-        {"benchmark: file nho, seq + omp, CSV 10 cot = 70", t28_benchmark_end_to_end_csv},
-        {"benchmark: in van ban seq / omp (Speedup, Efficiency)", t29_benchmark_text_output},
-        {"benchmark: sinh file roi doc lai, omp khop seq", t30_benchmark_generated_file_consistent},
-        {"benchmark: omp P = 1,2,4,8, cot threads dung", t31_benchmark_omp_thread_counts},
-        {"metrics: speedup / efficiency", t32_metrics_speedup_efficiency},
-        {"metrics: t_omp = 0 hoac threads = 0", t33_metrics_degenerate_inputs},
-        {"parse_args: tham so hop le", t34_parse_args_valid},
+        { "seq: [1,2,3].[4,5,6] = 32", t01_seq_basic },
+        { "seq: N = 1", t02_seq_single_element },
+        { "seq: vector rỗng = 0", t03_seq_empty },
+        { "seq: hai vector vuông góc = 0", t04_seq_orthogonal },
+        { "seq: số âm", t05_seq_negative_numbers },
+        { "seq: tính giao hoán dot(A,B) = dot(B,A)", t06_seq_commutative },
+        { "seq: tính tuyến tính dot(2A,B) = 2*dot(A,B)", t07_seq_linearity },
+        { "seq: khác kích thước -> ném invalid_argument", t08_seq_size_mismatch_throws },
+        { "omp: [1,2,3].[4,5,6] = 32", t09_omp_basic },
+        { "omp: số luồng nhiều hơn số phần tử", t10_omp_more_threads_than_elements },
+        { "omp: vector rỗng = 0", t11_omp_empty },
+        { "omp: 1 triệu số 1 -> đúng 1000000", t12_omp_all_ones_exact },
+        { "omp: khớp seq trên dữ liệu ngẫu nhiên 1 triệu", t13_omp_matches_seq_random },
+        { "omp: P = 1,2,3,4,8 đều khớp seq", t14_omp_various_thread_counts },
+        { "omp: N = 1001 không chia hết cho 7 luồng", t15_omp_n_not_divisible_by_threads },
+        { "omp: khác kích thước -> ném invalid_argument", t16_omp_size_mismatch_throws },
+        { "gen: kích thước file = 8 + 16N byte", t17_gen_file_size },
+        { "gen: header ghi đúng N", t18_gen_header_equals_N },
+        { "gen: cùng seed tái lập, seed khác tạo dữ liệu khác", t19_gen_reproducible_seed },
+        { "gen: giá trị trong [-1,1], A khác B", t20_gen_values_in_range_and_vectors_differ },
+        { "gen: N = 0 bị từ chối, không tạo file", t21_gen_zero_N_rejected },
+        { "lỗi: đường dẫn sai / file không tồn tại", t22_error_handling_bad_paths },
+        { "lỗi: file bị cắt ngắn (thiếu vector B)", t23_benchmark_truncated_file },
+        { "lỗi: header N = 0", t24_benchmark_header_N_zero },
+        { "lỗi: file thiếu header (< 8 byte)", t25_benchmark_missing_header },
+        { "lỗi: kích thước file không khớp header", t26_benchmark_size_mismatch },
+        { "lỗi: header N khổng lồ, bị chặn trước khi cấp phát", t27_benchmark_huge_N_header_no_alloc },
+        { "benchmark: file nhỏ, seq + omp, CSV 10 cột = 70", t28_benchmark_end_to_end_csv },
+        { "benchmark: in văn bản seq / omp (Speedup, Efficiency)", t29_benchmark_text_output },
+        { "benchmark: sinh file rồi đọc lại, omp khớp seq", t30_benchmark_generated_file_consistent },
+        { "benchmark: omp P = 1,2,4,8, cột threads đúng", t31_benchmark_omp_thread_counts },
+        { "metrics: speedup / efficiency", t32_metrics_speedup_efficiency },
+        { "metrics: t_omp = 0 hoặc threads = 0", t33_metrics_degenerate_inputs },
+        { "parse_args: tham số hợp lệ", t34_parse_args_valid },
     };
 
     int passed = 0;
-    std::cout << "===== CHAY " << tests.size() << " TEST CASE =====\n";
+    std::cout << "===== CHẠY " << tests.size() << " TEST CASE =====\n";
     for (size_t i = 0; i < tests.size(); ++i) {
         bool ok = false;
-        std::printf("  ... dang chay Test %02zu\n", i + 1);
+        std::printf("  ... đang chạy Test %02zu\n", i + 1);
         std::fflush(stdout);
         try {
             ok = tests[i].fn();
-        } catch (const std::exception& e) {
-            std::cout << "      [ngoai le] " << e.what() << "\n";
+        }
+        catch (const std::exception& e) {
+            std::cout << "      [ngoại lệ] " << e.what() << "\n";
         }
         std::printf("[%s] Test %02zu: %s\n", ok ? "PASS" : "FAIL", i + 1, tests[i].name);
         if (ok) ++passed;
     }
     std::cout << "=============================\n"
-              << "Ket qua: " << passed << "/" << tests.size() << " test dat\n";
+        << "Kết quả: " << passed << "/" << tests.size() << " test đạt\n";
     return passed == static_cast<int>(tests.size()) ? 0 : 1;
 }

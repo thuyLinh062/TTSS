@@ -1,23 +1,6 @@
+
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-plot_results.py — Ve bieu do tu benchmark_raw.csv cua TTSS2 (tan cong tu dien SHA-256).
-
-Yeu cau: pip install matplotlib
-
-Cach dung:
-    python scripts/plot_results.py
-    python scripts/plot_results.py --csv benchmark_raw.csv --out plots
-
-Script nay doc file CSV do test_benchmark.exe sinh ra (cot:
-N,threads,run,seq_time,omp_time,speedup,efficiency_percent,omp_result,correct;
-trong do N la so tu trong wordlist, omp_result la vi tri tim thay/-1),
-tong hop (median) theo tung cap (N, threads) tren nhieu lan chay, roi xuat 3
-loai bieu do PNG vao thu muc --out:
-    1) time_vs_N.png          : thoi gian tan cong (median) theo N
-    2) speedup_vs_threads.png : speedup (median) theo so thread, 1 duong/N
-    3) efficiency_vs_threads.png : efficiency (median, %) theo so thread, 1 duong/N
-"""
 
 import argparse
 import csv
@@ -27,10 +10,10 @@ from collections import defaultdict
 
 try:
     import matplotlib
-    matplotlib.use("Agg")  # khong can man hinh, chi xuat file
+    matplotlib.use("Agg")  # không cần màn hình, chỉ xuất file
     import matplotlib.pyplot as plt
 except ImportError:
-    sys.exit("Loi: can cai matplotlib truoc (pip install matplotlib)")
+    sys.exit("Lỗi: cần cài matplotlib trước (pip install matplotlib)")
 
 
 def load_rows(csv_path):
@@ -51,9 +34,9 @@ def load_rows(csv_path):
 
 
 def aggregate(rows):
-    """Tra ve:
-    seq_median[N]                      -> thoi gian tuan tu (median) theo N
-    omp_time_median[(N, threads)]      -> thoi gian OpenMP (median)
+    """Trả về:
+    seq_median[N]                      -> thời gian tuần tự (median) theo N
+    omp_time_median[(N, threads)]      -> thời gian OpenMP (median)
     speedup_median[(N, threads)]       -> speedup (median)
     efficiency_median[(N, threads)]    -> efficiency % (median)
     """
@@ -84,9 +67,9 @@ def plot_time_vs_N(sizes, threads_list, seq_median, omp_time_median, out_dir):
         ys = [omp_time_median.get((N, p)) for N in sizes]
         if any(y is not None for y in ys):
             plt.plot(sizes, ys, marker="o", label=f"OpenMP {p} thread")
-    plt.xlabel("N (so tu trong wordlist)")
-    plt.ylabel("Thoi gian tinh toan - median (s)")
-    plt.title("Thoi gian tan cong theo kich thuoc wordlist N")
+    plt.xlabel("N (số phần tử mỗi vector)")
+    plt.ylabel("Thời gian tính toán - median (s)")
+    plt.title("Thời gian tính toán theo kích thước dữ liệu N")
     plt.xscale("log")
     plt.yscale("log")
     plt.grid(True, which="both", ls="--", alpha=0.4)
@@ -95,7 +78,7 @@ def plot_time_vs_N(sizes, threads_list, seq_median, omp_time_median, out_dir):
     path = f"{out_dir}/time_vs_N.png"
     plt.savefig(path, dpi=150)
     plt.close()
-    print(f"Da luu: {path}")
+    print(f"Đã lưu: {path}")
 
 
 def plot_speedup_vs_threads(sizes, threads_list, speedup_median, out_dir):
@@ -103,17 +86,17 @@ def plot_speedup_vs_threads(sizes, threads_list, speedup_median, out_dir):
     for N in sizes:
         ys = [speedup_median.get((N, p)) for p in threads_list]
         plt.plot(threads_list, ys, marker="o", label=f"N = {N:,}")
-    plt.plot(threads_list, threads_list, linestyle="--", color="gray", label="Speedup ly tuong")
-    plt.xlabel("So luong thread")
-    plt.ylabel("Speedup (lan) - median")
-    plt.title("Speedup theo so luong thread")
+    plt.plot(threads_list, threads_list, linestyle="--", color="gray", label="Speedup lý tưởng")
+    plt.xlabel("Số lượng thread")
+    plt.ylabel("Speedup (lần) - median")
+    plt.title("Speedup theo số lượng thread")
     plt.grid(True, ls="--", alpha=0.4)
     plt.legend()
     plt.tight_layout()
     path = f"{out_dir}/speedup_vs_threads.png"
     plt.savefig(path, dpi=150)
     plt.close()
-    print(f"Da luu: {path}")
+    print(f"Đã lưu: {path}")
 
 
 def plot_efficiency_vs_threads(sizes, threads_list, efficiency_median, out_dir):
@@ -121,23 +104,23 @@ def plot_efficiency_vs_threads(sizes, threads_list, efficiency_median, out_dir):
     for N in sizes:
         ys = [efficiency_median.get((N, p)) for p in threads_list]
         plt.plot(threads_list, ys, marker="o", label=f"N = {N:,}")
-    plt.axhline(100.0, linestyle="--", color="gray", label="Efficiency ly tuong (100%)")
-    plt.xlabel("So luong thread")
+    plt.axhline(100.0, linestyle="--", color="gray", label="Efficiency lý tưởng (100%)")
+    plt.xlabel("Số lượng thread")
     plt.ylabel("Efficiency (%) - median")
-    plt.title("Efficiency theo so luong thread")
+    plt.title("Efficiency theo số lượng thread")
     plt.grid(True, ls="--", alpha=0.4)
     plt.legend()
     plt.tight_layout()
     path = f"{out_dir}/efficiency_vs_threads.png"
     plt.savefig(path, dpi=150)
     plt.close()
-    print(f"Da luu: {path}")
+    print(f"Đã lưu: {path}")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Ve bieu do tu benchmark_raw.csv (TTSS2)")
-    parser.add_argument("--csv", default="benchmark_raw.csv", help="Duong dan file CSV dau vao")
-    parser.add_argument("--out", default="plots", help="Thu muc xuat anh PNG")
+    parser = argparse.ArgumentParser(description="Vẽ biểu đồ từ benchmark_raw.csv (TTSS2)")
+    parser.add_argument("--csv", default="benchmark_raw.csv", help="Đường dẫn file CSV đầu vào")
+    parser.add_argument("--out", default="plots", help="Thư mục xuất ảnh PNG")
     args = parser.parse_args()
 
     import os
@@ -145,7 +128,7 @@ def main():
 
     rows = load_rows(args.csv)
     if not rows:
-        sys.exit(f"Loi: khong doc duoc du lieu tu {args.csv}")
+        sys.exit(f"Lỗi: không đọc được dữ liệu từ {args.csv}")
 
     sizes = sorted(set(r["N"] for r in rows))
     threads_list = sorted(set(r["threads"] for r in rows))
